@@ -411,7 +411,7 @@ describe('Control panel', () => {
     expect(document.querySelectorAll('.av').length).toBe(2);
     const card = screen.getByRole('heading', { name: 'Pricing' }).closest('.card') as HTMLElement;
     expect(within(card).getByRole('heading', { name: 'Markup' })).toBeTruthy(); expect(within(card).getByRole('heading', { name: 'Prices per model' })).toBeTruthy();
-    expect(screen.getByText(/Showing/).textContent).toMatch(/2026-11-0?1.*to.*20/);
+    expect(screen.getByText(/Showing/).textContent).toMatch(new RegExp(new Date().toISOString().slice(0, 7) + '-0?1.*to.*20'));       // this month, whatever the date
   });
   it('keeps usage and billing for admins only, also in the menu', async () => {
     open('staff', '/admin/billing');
