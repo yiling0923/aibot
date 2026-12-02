@@ -428,7 +428,7 @@ The Keywords page only shows what customers typed (counts, groups under each top
 
 ### The entry editor
 
-The texts (answers and example questions in each language) are edited in the **table**. The editor of an **existing** entry therefore has no language tabs and no answer box: it holds the name, status, type, end date, topic, question type and the optional questions to the customer. A **new** entry's editor has one answer box and one example-question list in the source language (no tabs); the other languages are filled in by the AI when you save.
+The texts (answers and example questions in each language) are edited in the **table**. The editor of an **existing** entry therefore has no language tabs and no answer box: it holds the name, status, type, end date, topic, question type and the optional questions to the customer. A **new** entry's editor has one answer box and one example-question list (no tabs). A list **The language you type in** (the main language first, then the merchant's other languages) says which language you write in, so you may type English even when the main language is Vietnamese; the AI writes all the other languages of the merchant from it when you save. In the **table**, the AI rewrites the others only when you change the **main-language** column (editing another column never replaces the rest).
 
 ### Save publishes at once, and the Live switch needs no Publish
 

@@ -1202,6 +1202,18 @@ describe('Control panel', () => {
     cleanup(); countryA = 'MY'; open('admin', '/admin/kb');
     await screen.findByRole('button', { name: 'Add entry' }); expect(screen.queryByText('Set the languages first.')).toBeNull();     // the country is set: no notice
   });
+  it('a new entry: you may type in any language of the merchant (not only the main one), and the others are written from it', async () => {
+    autoTr = true; defA = 'vi'; langsA = 'vi,en'; open('admin', '/admin/kb');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add entry' }));
+    const pick = screen.getByLabelText('The language you type in') as HTMLSelectElement;
+    expect(pick.value).toBe('vi'); expect([...pick.options].map((o) => o.value)).toEqual(['vi', 'en']);     // the main language first, then the others
+    await userEvent.selectOptions(pick, 'en');                                                               // I write English
+    await userEvent.type(screen.getByPlaceholderText('e.g. daily_withdraw_limit'), 'english_entry');
+    await userEvent.type(document.querySelector('.pane textarea') as HTMLTextAreaElement, 'Go to Wallet > Deposit.');
+    await userEvent.selectOptions(screen.getByLabelText(/Topic \(required\)/), 'deposit');
+    await userEvent.click(screen.getByRole('button', { name: 'Save and publish' }));
+    expect(await screen.findByText(/Translated into VI \(AI draft\)/)).toBeTruthy();                      // Vietnamese was made from the English text
+  });
   it('the list shows a dot only for the languages of the merchant, not all six', async () => {
     withKb = true; open('staff', '/admin/kb');
     await userEvent.click(await screen.findByRole('button', { name: 'List' }));
