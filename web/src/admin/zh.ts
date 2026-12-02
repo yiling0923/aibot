@@ -320,6 +320,7 @@ export const ZH: Record<string, string> = {
   "The bot looks for the topic word anywhere in the customer's sentence and then gives this answer. If one topic has several entries, the customer is shown buttons to choose.": '机器人会在客户的句子里任何位置查找主题词，然后给出这个答案。如果一个主题有多个条目，会显示按钮让客户选择。',
   'What the bot says, in each language': '机器人用每种语言说什么',
   'Answer in {l} (facts only; the bot adds the tone)': '{l} 答案（只写事实；语气由机器人添加）',
+  'Answer (facts only; the bot adds the tone)': '答案（只写事实；语气由机器人添加）',
   'Fills Malay and Chinese when they are empty. Open another language tab to translate that one.': '会填写还是空的马来文和中文。要翻译其他语言，请打开该语言的标签。',
   'The AI is off. Add the Anthropic key to .env.': 'AI 已关闭。请把 Anthropic 密钥加到 .env。',
   'Translating…': '翻译中…',
