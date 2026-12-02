@@ -136,6 +136,7 @@ export const ZH: Record<string, string> = {
   'Archiving…': '归档中…',
   'Archived': '已归档',
   'Restored {n}': '已恢复 {n}',
+  'LiveChat has not called the bot lately.': 'LiveChat 最近没有调用机器人。', 'Its last call with this key was {d}. If the bot does not answer now, LiveChat is not using this key: check that the same merchant is chosen in LiveChat, its AI Bot is on, and the key and address there are these ones.': '它用这个密钥的最近一次调用是 {d}。如果机器人现在不回答，说明 LiveChat 没有使用这个密钥：请检查 LiveChat 里选的是同一个商户、它的 AI 机器人已打开，并且那里的密钥和地址就是这里的。',
   'Suggest topics': '建议主题', 'Suggest topics for new keywords': '为新关键词建议主题', 'Look at the chats of the new words and suggest a topic for each': '查看新词所在的聊天，并为每个词建议主题',
   'For each new word, the bot looks at the customer messages it was written in. If a known topic is in the same messages, it is suggested. Check the list, change a topic if you want, then add. Nothing is saved until you press Add.': '对每个新词，机器人会查看它出现的客户消息。如果同一条消息里有已知主题，就会建议该主题。请检查列表，需要时更改主题，然后添加。在你按“添加”之前不会保存任何内容。',
   'Looking at the chats…': '正在查看聊天…', 'No new words to decide.': '没有需要决定的新词。', 'Seen with “{k}” in {a} of {b} chats': '在 {b} 条聊天中有 {a} 条与“{k}”一起出现', 'No clear topic in its chats': '它的聊天中没有明确的主题', 'Topic for {w}': '{w} 的主题', 'No topic': '无主题',

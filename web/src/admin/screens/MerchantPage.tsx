@@ -46,7 +46,7 @@ export default function MerchantPage() {
   }, [code]);
   useEffect(() => { setC(null); setFresh(null); setTest(null); setTab('conn'); void load(); }, [load]);
   // While the bot waits for the first call from LiveChat, look again every few seconds, so the green "connected" line appears by itself.
-  const waiting = !!c && !!c.livechat.keys[0] && !c.livechat.keys[0].lastUsedAt;
+  const waiting = !!c && !!c.livechat.keys[0] && (!c.livechat.keys[0].lastUsedAt || Date.now() - new Date(c.livechat.keys[0].lastUsedAt).getTime() > 30 * 60000);
   useEffect(() => { if (!waiting) return; const id = setInterval(() => { void load(); }, 8000); return () => clearInterval(id); }, [waiting, load]);
   const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); p.toast(T('Copied')); } catch { p.toast(T('Could not copy. Select the text and copy it.')); } };
   const run = async (label: string, fn: () => Promise<void>) => { setBusy(label); try { await fn(); } catch (e) { p.toast((e as Error).message); } finally { setBusy(''); } };
@@ -109,7 +109,9 @@ export default function MerchantPage() {
             <details className="kdet"><summary>{T('Details')}</summary><span className="sub">{T('Made')} {when(key.createdAt, T)}{key.createdBy ? ' ' + T('by {u}', { u: key.createdBy }) : ''} · {T('last used by LiveChat:')} {when(key.lastUsedAt, T)}{lc.stoppedKeys ? ' · ' + T(lc.stoppedKeys > 1 ? '{n} older keys stopped' : '1 older key stopped', { n: lc.stoppedKeys }) : ''}</span></details></div>
         ) : <div className="sub">{T('No key yet. LiveChat cannot use the bot until you make one.')}</div>}
         {key && (key.lastUsedAt
-          ? <div className="note" role="status" style={{ background: 'var(--okbg)', marginTop: 10 }}><b>✓ {T('LiveChat is connected.')}</b> {T('Its last call to the bot: {d}.', { d: when(key.lastUsedAt, T) })}</div>
+          ? (Date.now() - new Date(key.lastUsedAt).getTime() < 30 * 60000
+            ? <div className="note" role="status" style={{ background: 'var(--okbg)', marginTop: 10 }}><b>✓ {T('LiveChat is connected.')}</b> {T('Its last call to the bot: {d}.', { d: when(key.lastUsedAt, T) })}</div>
+            : <div className="note" role="status" style={{ background: 'var(--warnbg)', marginTop: 10 }}><b>{T('LiveChat has not called the bot lately.')}</b> {T('Its last call with this key was {d}. If the bot does not answer now, LiveChat is not using this key: check that the same merchant is chosen in LiveChat, its AI Bot is on, and the key and address there are these ones.', { d: when(key.lastUsedAt, T) })}</div>)
           : <div className="note" role="status" style={{ background: 'var(--warnbg)', marginTop: 10 }}><b>{T('Waiting for LiveChat…')}</b> {T('The bot cannot see inside LiveChat. This turns green when LiveChat calls the bot with this key: paste the key in LiveChat, switch the bot on, and send a test message. This page looks again every few seconds.')}</div>)}
         <div className="mrow" style={{ marginTop: 10 }}>
           <button className={'btn' + (key ? '' : ' pri')} type="button" disabled={busy === 'key'} onClick={makeKey}>{T(key ? 'Replace key' : 'Make key')}</button>
