@@ -148,6 +148,7 @@ export const ZH: Record<string, string> = {
   'Already answered': '已有答案',
   'Open the entry': '打开条目',
   'This looks like a bot reply, not a person\'s.': '这看起来是机器人的回复，不是真人的。',
+  'answered by {k}': '由 {k} 回答',
   'Suggest topics': '建议主题', 'Suggest topics for new keywords': '为新关键词建议主题', 'Look at the chats of the new words and suggest a topic for each': '查看新词所在的聊天，并为每个词建议主题',
   'For each new word, the bot looks at the customer messages it was written in. If a known topic is in the same messages, it is suggested. Check the list, change a topic if you want, then add. Nothing is saved until you press Add.': '对每个新词，机器人会查看它出现的客户消息。如果同一条消息里有已知主题，就会建议该主题。请检查列表，需要时更改主题，然后添加。在你按“添加”之前不会保存任何内容。',
   'Looking at the chats…': '正在查看聊天…', 'No new words to decide.': '没有需要决定的新词。', 'Seen with “{k}” in {a} of {b} chats': '在 {b} 条聊天中有 {a} 条与“{k}”一起出现', 'No clear topic in its chats': '它的聊天中没有明确的主题', 'Topic for {w}': '{w} 的主题', 'No topic': '无主题',
