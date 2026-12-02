@@ -4,7 +4,7 @@ import type { Pool } from '../db/pool';
 import { hashPassword } from '../auth/passwords';
 import { checkLogin, upsertUser } from '../auth/users';
 import type { Bot } from '../bot/responder';
-import { readSnapshot } from './snapshot';
+import { readSnapshot, writeSnapshot } from './snapshot';
 import { merchantSlice, recordVersion } from './versions';
 import { Tenants, tbl } from '../db/tenants';
 import { parseLangs } from '../db/loadKnowledge';
@@ -47,7 +47,7 @@ export function peopleRoutes(app: FastifyInstance, ctx: PeopleCtx) {
   });
 
   /** Adds a merchant with an empty knowledge base. The first staff login can be created in the same step. */
-  app.post<{ Body: { code: string; name: string; language?: string; tone?: string; handoffGroup?: number | null; livechatGroup?: number | null; login?: { username: string; password: string } } }>(`${A}/merchants`, async (req, reply) => {
+  app.post<{ Body: { code: string; name: string; language?: string; tone?: string; handoffGroup?: number | null; livechatGroup?: number | null; defaultEntries?: boolean; login?: { username: string; password: string } } }>(`${A}/merchants`, async (req, reply) => {
     if (!adminOnly(req, reply)) return;
     const b = req.body ?? ({} as never);
     const code = String(b.code ?? '').trim().toUpperCase(), name = String(b.name ?? '').trim();
@@ -80,13 +80,28 @@ export function peopleRoutes(app: FastifyInstance, ctx: PeopleCtx) {
       return fail(reply, 500, (e as Error).message);
     }
 
+    // The default knowledge base: a copy of the first merchant's entries, as DRAFTS (their amounts are that merchant's, so a person checks them before they go live).
+    let copied = 0;
+    if (b.defaultEntries !== false && firstTenant) {
+      try {
+        const snap = await readSnapshot(pool); const tpl = firstTenant.code;
+        const src = snap.kb.filter((e) => e.merchant === tpl);
+        if (src.length && snap.settings[code]) {
+          let id = Math.max(0, ...snap.kb.map((e) => e.id));
+          snap.kb.push(...src.map((e) => ({ ...JSON.parse(JSON.stringify(e)), merchant: code, id: ++id, status: 'draft' as const, ends_on: null, dirty: undefined })));
+          snap.mAliases[code] = JSON.parse(JSON.stringify(snap.mAliases[tpl] ?? []));            // the merchant's own topic words come along, so the entries find their topics
+          await writeSnapshot(pool, snap, { merchants: [code], shared: false }); copied = src.length;
+        }
+      } catch { /* the merchant is made; it just starts empty */ }
+    }
+
     if (b.login) {
       try { await upsertUser(pool, { username: b.login.username, password: b.login.password, role: 'staff', merchant: code }); }
       catch (e) { return fail(reply, 400, `The merchant ${code} was added, but the login was not: ${(e as Error).message}`); }
     }
-    await recordVersion(pool, { kind: 'merchant', code }, req.user!.username, `Added merchant ${name} (${code})`, merchantSlice(await readSnapshot(pool), code));
+    await recordVersion(pool, { kind: 'merchant', code }, req.user!.username, `Added merchant ${name} (${code})` + (copied ? ` with ${copied} default entries (drafts)` : ''), merchantSlice(await readSnapshot(pool), code));
     await ctx.reloadBot();
-    return { code, name };
+    return { code, name, defaultEntries: copied };
   });
 
   app.post<{ Body: { username: string; password: string; role: 'admin' | 'staff'; merchant?: string } }>(`${A}/users`, async (req, reply) => {

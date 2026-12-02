@@ -35,8 +35,8 @@ describe.skipIf(!reachable)('merchants and logins (needs TEST_DATABASE_URL)', ()
     expect((await login(DEMO_ADMIN.username, DEMO_ADMIN.password)).status).toBe(200);          // still the old password
   });
 
-  it('adds a merchant with an empty knowledge base and its own login', async () => {
-    const r = await post('/api/admin/merchants', { code: 'w88', name: 'W88', language: 'en', tone: 'formal', handoffGroup: 201, login: { username: 'w88', password: 'w88pass1' } }, admin);
+  it('adds a merchant with an empty knowledge base (when the default entries are switched off) and its own login', async () => {
+    const r = await post('/api/admin/merchants', { code: 'w88', name: 'W88', language: 'en', tone: 'formal', handoffGroup: 201, defaultEntries: false, login: { username: 'w88', password: 'w88pass1' } }, admin);
     expect(r.statusCode).toBe(200); expect(r.json().code).toBe('W88');
     const people = (await get('/api/admin/people', admin)).json();
     const w = people.merchants.find((m: { code: string }) => m.code === 'W88');
@@ -54,6 +54,21 @@ describe.skipIf(!reachable)('merchants and logins (needs TEST_DATABASE_URL)', ()
     expect((await get('/api/admin/keywords?merchant=W88', staff.cookie)).statusCode).toBe(200);
   });
 
+  it('a new merchant starts with the default entries (a copy of the first merchant\'s, as drafts) unless switched off', async () => {
+    const r = await post('/api/admin/merchants', { code: 'dflt', name: 'Default Co', language: 'en' }, admin);
+    expect(r.statusCode).toBe(200); expect(r.json().defaultEntries).toBeGreaterThan(5);
+    const st = (await get('/api/admin/state', admin)).json();
+    const mine = st.snapshot.kb.filter((e: { merchant: string }) => e.merchant === 'DFLT'), tpl = st.snapshot.kb.filter((e: { merchant: string }) => e.merchant === seedJson.merchants[0].code);
+    expect(mine.length).toBe(tpl.length);                                                           // the same entries
+    expect(mine.every((e: { status: string }) => e.status === 'draft')).toBe(true);                // all drafts: a person checks the amounts first
+    expect(mine.map((e: { intent_key: string }) => e.intent_key).sort()).toEqual(tpl.map((e: { intent_key: string }) => e.intent_key).sort());
+    expect(mine[0].translations.en.answer_text).toBeTruthy();
+    const people = (await get('/api/admin/people', admin)).json();
+    expect(people.merchants.find((m: { code: string }) => m.code === 'DFLT').entries).toBe(tpl.length);
+    const off = await post('/api/admin/merchants', { code: 'bare', name: 'Bare Co', defaultEntries: false }, admin);
+    expect(off.json().defaultEntries).toBe(0);
+  });
+
   it('the new merchant\'s bot works: it asks again, then hands off', async () => {
     const c = (await login('w88', 'w88pass1')).cookie;
     const s = (await post('/api/chat/start', { merchant: 'W88' }, c)).json();
@@ -67,7 +82,7 @@ describe.skipIf(!reachable)('merchants and logins (needs TEST_DATABASE_URL)', ()
     expect((await post('/api/admin/merchants', { code: 'x', name: 'Short' }, admin)).statusCode).toBe(400);
     expect((await post('/api/admin/merchants', { code: 'has space', name: 'Bad' }, admin)).statusCode).toBe(400);
     expect((await post('/api/admin/merchants', { code: 'NONAME', name: '  ' }, admin)).statusCode).toBe(400);
-    expect((await get('/api/admin/people', admin)).json().merchants.length).toBe(seedJson.merchants.length + 1);
+    expect((await get('/api/admin/people', admin)).json().merchants.length).toBe(seedJson.merchants.length + 3);      // W88, Default Co and Bare Co: the refused ones were not added
   });
 
   it('each merchant has its own versions: a publish and a roll back never touch another merchant', async () => {

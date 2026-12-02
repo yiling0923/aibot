@@ -79,17 +79,17 @@ function FormDialog({ title, label, onClose, save, done, children }: { title: st
 
 function MerchantDialog({ onClose, onDone }: { onClose: () => void; onDone: () => Promise<void> }) {
   const nav = useNavigate(); const { t: T } = useT();
-  const [f, setF] = useState({ name: '', code: '', lang: 'en', tone: 'friendly', lg: '', user: '', pass: '' });
+  const [f, setF] = useState({ name: '', code: '', lang: 'en', tone: 'friendly', lg: '', user: '', pass: '', defaults: true });
   const on = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const save = async () => {
     const name = f.name.trim(); const code = f.code.trim() || name.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30);
     const login = f.user.trim() || f.pass ? { username: f.user.trim(), password: f.pass } : undefined;
-    await api('/api/admin/merchants', { name, code, language: f.lang, tone: f.tone, livechatGroup: f.lg.trim() || null, login });
+    await api('/api/admin/merchants', { name, code, language: f.lang, tone: f.tone, livechatGroup: f.lg.trim() || null, defaultEntries: f.defaults, login });
     await onDone(); nav('/admin/merchants/' + code);                                  // the new merchant's page opens with its setup checklist
   };
   return (
     <FormDialog title={T('Add merchant')} label={T('Add merchant')} onClose={onClose} save={save} done={T('Added {n}', { n: f.name.trim() })}>
-      <div className="sub">{T("The knowledge base starts empty. After you save, this merchant's page opens with a setup checklist that shows what is left to do (the bot key, the answers and more). This adds the merchant to the bot only: LiveChat keeps its own list of merchants, so the same merchant must exist there too.")}</div>
+      <div className="sub">{T("After you save, this merchant's page opens with a setup checklist that shows what is left to do (the bot key, the answers and more). This adds the merchant to the bot only: LiveChat keeps its own list of merchants, so the same merchant must exist there too.")}</div>
       <div className="form">
         <label className="fld"><span>{T('Name')}</span><input placeholder={T('e.g. W88')} autoFocus value={f.name} onChange={on('name')} /></label>
         <label className="fld"><span>{T('Code (letters and digits, optional)')}</span><input placeholder={T('made from the name')} value={f.code} onChange={on('code')} /></label>
@@ -97,6 +97,7 @@ function MerchantDialog({ onClose, onDone }: { onClose: () => void; onDone: () =
         <label className="fld"><span>{T('Tone')}</span><select value={f.tone} onChange={on('tone')}><option value="friendly">{T('Friendly')}</option><option value="formal">{T('Formal')}</option></select></label>
         <label className="fld"><span>{T('LiveChat group (optional)')}</span><input type="number" value={f.lg} onChange={on('lg')} /></label>
         <label className="fld"><span>{T('First staff login (optional)')}</span><input autoComplete="off" placeholder={T('username')} value={f.user} onChange={on('user')} /></label>
+        <label className="tog full" style={{ alignItems: 'flex-start' }}><input type="checkbox" checked={f.defaults} onChange={(e) => setF({ ...f, defaults: e.target.checked })} style={{ marginTop: 3 }} /><span><b>{T('Start with the default entries')}</b><br /><span className="sub">{T("A copy of the standard entries (deposit, withdraw, password, hours…) as drafts. Check the amounts, then set them live. Untick for an empty knowledge base.")}</span></span></label>
         <label className="fld"><span>{T('Password for it')}</span><input type="password" autoComplete="new-password" placeholder={T('at least 6 characters')} value={f.pass} onChange={on('pass')} /></label></div>
     </FormDialog>
   );

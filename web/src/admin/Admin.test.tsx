@@ -430,6 +430,13 @@ describe('Control panel', () => {
       expect([...p2.options].map((o) => o.textContent).slice(0, 5)).toEqual(['All languages', 'Vietnamese', 'English', 'Thai', 'Filipino']);   // the main language first
     } finally { langsA = null; defA = undefined; }
   });
+  it('Add merchant: the default entries are on by default, and can be switched off', async () => {
+    open('admin', '/admin/users');
+    await userEvent.click(await screen.findByRole('button', { name: /Add merchant/ }));
+    const box = (await screen.findByRole('checkbox', { name: /Start with the default entries/ })) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    await userEvent.click(box); expect(box.checked).toBe(false);
+  });
   it('lets a new merchant use Vietnamese, Thai or Filipino as its main language', async () => {
     open('admin', '/admin/users');
     await userEvent.click(await screen.findByRole('button', { name: /Add merchant/ }));

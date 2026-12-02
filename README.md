@@ -364,6 +364,8 @@ The **table** and the **entry editor** show exactly these languages, the main (s
 
 When you change the **source** answer of an entry in the table, **every other language of the merchant is written again from it by itself**, even a text a person wrote before (so nobody has to edit each language). The new texts are AI drafts. If a text a person wrote was replaced, a bar says so and has an **Undo** button that puts the old texts back. Changing only the example questions never replaces a person's answer.
 
+**A new merchant starts with the default entries.** On **Add merchant**, the switch **Start with the default entries** is on: the bot copies the first merchant's knowledge base (entries, example questions, answers in every language, and that merchant's own topic words) into the new merchant **as drafts**, because the amounts in them (minimum deposit, limits) belong to the first merchant. Check the amounts, then set the entries live. Untick the switch for an empty knowledge base. The copy belongs to the new merchant only.
+
 **Translate all** (on the Entries tab and on the Languages tab) shows how many entries and translations it would make, then fills every empty language of every entry one by one. The same rules apply.
 
 ## Table view (Knowledge base)

@@ -83,7 +83,7 @@ describe.skipIf(!reachable)('the checklist on the merchant page, step by step fo
   afterAll(async () => { await app?.close(); await pool?.end(); });
 
   it('follows a new merchant from nothing to set up', async () => {
-    expect((await call('POST', '/api/admin/merchants', { code: 'NEWCO', name: 'NewCo' })).statusCode).toBe(200);
+    expect((await call('POST', '/api/admin/merchants', { code: 'NEWCO', name: 'NewCo', defaultEntries: false })).statusCode).toBe(200);
     let s = await setup('NEWCO');
     expect(s.items.map((x) => x.state)).toEqual(['todo', 'todo', 'todo', 'todo', 'todo', 'todo']); expect(s).toMatchObject({ done: 0, total: 6 });      // the last one: the new merchant starts by listening
 
