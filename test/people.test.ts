@@ -97,12 +97,22 @@ describe.skipIf(!reachable)('merchants and logins (needs TEST_DATABASE_URL)', ()
     expect((await post('/api/admin/merchants/NOPE/archive', { confirm: 'NOPE' }, admin)).statusCode).toBe(404);
   });
 
+  it('a merchant can get its country and languages when it is added', async () => {
+    expect((await post('/api/admin/merchants', { code: 'vn1', name: 'Viet One', language: 'vi', country: 'vn', languages: ['en'], defaultEntries: false }, admin)).statusCode).toBe(200);
+    const m = (await get('/api/admin/people', admin)).json().merchants.find((x: { code: string }) => x.code === 'VN1');
+    expect(m.country).toBe('VN'); expect(m.languages).toEqual(['en', 'vi']);                       // the main language is always on
+    expect((await post('/api/admin/merchants', { code: 'all1', name: 'All One', defaultEntries: false }, admin)).statusCode).toBe(200);
+    const a = (await get('/api/admin/people', admin)).json().merchants.find((x: { code: string }) => x.code === 'ALL1');
+    expect(a.country).toBeNull(); expect(a.languages.length).toBe(6);                               // nothing chosen: all languages, as before
+  });
+
   it('refuses a bad or duplicate merchant code and says why', async () => {
+    const before = (await get('/api/admin/people', admin)).json().merchants.length;
     expect((await post('/api/admin/merchants', { code: 'W88', name: 'Again' }, admin)).statusCode).toBe(409);
     expect((await post('/api/admin/merchants', { code: 'x', name: 'Short' }, admin)).statusCode).toBe(400);
     expect((await post('/api/admin/merchants', { code: 'has space', name: 'Bad' }, admin)).statusCode).toBe(400);
     expect((await post('/api/admin/merchants', { code: 'NONAME', name: '  ' }, admin)).statusCode).toBe(400);
-    expect((await get('/api/admin/people', admin)).json().merchants.length).toBe(seedJson.merchants.length + 4);      // W88, Default Co, Bare Co and Arch Co: the refused ones were not added
+    expect((await get('/api/admin/people', admin)).json().merchants.length).toBe(before);      // the refused ones were not added
   });
 
   it('each merchant has its own versions: a publish and a roll back never touch another merchant', async () => {

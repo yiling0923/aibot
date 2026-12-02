@@ -47,7 +47,7 @@ export function peopleRoutes(app: FastifyInstance, ctx: PeopleCtx) {
   });
 
   /** Adds a merchant with an empty knowledge base. The first staff login can be created in the same step. */
-  app.post<{ Body: { code: string; name: string; language?: string; tone?: string; handoffGroup?: number | null; livechatGroup?: number | null; defaultEntries?: boolean; login?: { username: string; password: string } } }>(`${A}/merchants`, async (req, reply) => {
+  app.post<{ Body: { code: string; name: string; language?: string; tone?: string; handoffGroup?: number | null; livechatGroup?: number | null; country?: string | null; languages?: string[]; defaultEntries?: boolean; login?: { username: string; password: string } } }>(`${A}/merchants`, async (req, reply) => {
     if (!adminOnly(req, reply)) return;
     const b = req.body ?? ({} as never);
     const code = String(b.code ?? '').trim().toUpperCase(), name = String(b.name ?? '').trim();
@@ -55,6 +55,9 @@ export function peopleRoutes(app: FastifyInstance, ctx: PeopleCtx) {
     if (!name || name.length > 100) return fail(reply, 400, 'Give the merchant a name.');
     const language = ['en', 'ms', 'zh', 'vi', 'th', 'tl'].includes(String(b.language)) ? String(b.language) : 'en';
     const tone = b.tone === 'formal' ? 'formal' : 'friendly';
+    const country = /^[A-Za-z]{2}$/.test(String(b.country ?? '')) ? String(b.country).toUpperCase() : null;
+    const langList = Array.isArray(b.languages) ? [...new Set([language, ...b.languages.map(String)])].filter((x) => (LANGS as readonly string[]).includes(x)) : [];
+    const langsCol = langList.length && langList.length < LANGS.length ? LANGS.filter((x) => langList.includes(x)).join(',') : null;      // null = all languages (the default)
     const group = (v: unknown) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v)) ? null : Math.trunc(Number(v)));
     if (b.login && (!b.login.username || !b.login.password)) return fail(reply, 400, 'Login: enter a username and a password, or leave both empty.');
 
@@ -65,7 +68,7 @@ export function peopleRoutes(app: FastifyInstance, ctx: PeopleCtx) {
     const asText = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
 
     try {
-      await pool.query('INSERT INTO merchants(code, name, default_language, livechat_group_id, handoff_group_id, bot_mode, listening_since) VALUES(?,?,?,?,?,\'listening\',NOW())', [code, name, language, group(b.livechatGroup), group(b.handoffGroup)]);   // a new merchant starts by listening: the bot is silent and learns until an admin starts it
+      await pool.query('INSERT INTO merchants(code, name, default_language, livechat_group_id, handoff_group_id, country, languages, bot_mode, listening_since) VALUES(?,?,?,?,?,?,?,\'listening\',NOW())', [code, name, language, group(b.livechatGroup), group(b.handoffGroup), country, langsCol]);   // a new merchant starts by listening: the bot is silent and learns until an admin starts it
     } catch (e) {
       if ((e as { code?: string }).code === 'ER_DUP_ENTRY') return fail(reply, 409, `A merchant with the code ${code} already exists (it may be archived: restore it from Merchants & logins).`);
       throw e;

@@ -449,6 +449,17 @@ describe('Control panel', () => {
     await userEvent.type(screen.getByLabelText('Merchant code'), 'a');
     expect(go.disabled).toBe(false);                                                                          // the code, any letter case
   });
+  it('Add merchant: choosing a country sets its main language and ticks its languages', async () => {
+    open('admin', '/admin/users');
+    await userEvent.click(await screen.findByRole('button', { name: /Add merchant/ }));
+    await userEvent.selectOptions(await screen.findByLabelText('Country'), 'VN');
+    expect((screen.getByLabelText('Main language') as HTMLSelectElement).value).toBe('vi');
+    const langs = screen.getByRole('group', { name: 'Languages' });
+    expect(within(langs).getByRole('button', { name: 'Vietnamese' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(langs).getByRole('button', { name: 'English' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(langs).getByRole('button', { name: 'Chinese' }).getAttribute('aria-pressed')).toBe('false');
+    expect((within(langs).getByRole('button', { name: 'Vietnamese' }) as HTMLButtonElement).disabled).toBe(true);        // the main language stays on
+  });
   it('Add merchant: the default entries are on by default, and can be switched off', async () => {
     open('admin', '/admin/users');
     await userEvent.click(await screen.findByRole('button', { name: /Add merchant/ }));

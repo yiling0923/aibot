@@ -4,7 +4,8 @@ import { api } from '../../lib/api';
 import { usePanel } from '../store';
 import { IconBtn, Modal } from '../ui';
 import { useT } from '../i18n';
-import { countryOf } from '../countries';
+import { COUNTRIES, countryOf } from '../countries';
+import { LANG_NAMES } from '../model';
 
 interface PeopleData { merchants: { code: string; name: string; tone: string; entries: number; status?: string; chatsToday?: number; country?: string | null; languages?: string[]; logins: string[]; link?: { hasKey: boolean; lastUsedAt: string | null } }[]; users: { username: string; role: string; merchant: string | null }[] }
 /** "2h ago", "3d ago": how long since a time. */
@@ -83,12 +84,17 @@ function FormDialog({ title, label, onClose, save, done, children }: { title: st
 
 function MerchantDialog({ onClose, onDone }: { onClose: () => void; onDone: () => Promise<void> }) {
   const nav = useNavigate(); const { t: T } = useT();
-  const [f, setF] = useState({ name: '', code: '', lang: 'en', tone: 'friendly', lg: '', user: '', pass: '', defaults: true });
+  const [f, setF] = useState({ name: '', code: '', lang: 'en', tone: 'friendly', lg: '', user: '', pass: '', defaults: true, country: '', langs: ['en'] as string[] });
+  const { lang: panelLang } = useT();
+  /** Choosing a country sets its usual main language and ticks its usual languages. Both can still be changed. */
+  const pickCountry = (code: string) => { const c = countryOf(code); setF(c ? { ...f, country: code, lang: c.langs[0], langs: [...new Set([...c.langs, c.langs[0]])] } : { ...f, country: '' }); };
+  const pickMain = (l: string) => setF({ ...f, lang: l, langs: [...new Set([...f.langs, l])] });
+  const toggleLang = (l: string) => { if (l === f.lang) return; setF({ ...f, langs: f.langs.includes(l) ? f.langs.filter((x) => x !== l) : [...f.langs, l] }); };
   const on = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const save = async () => {
     const name = f.name.trim(); const code = f.code.trim() || name.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30);
     const login = f.user.trim() || f.pass ? { username: f.user.trim(), password: f.pass } : undefined;
-    await api('/api/admin/merchants', { name, code, language: f.lang, tone: f.tone, livechatGroup: f.lg.trim() || null, defaultEntries: f.defaults, login });
+    await api('/api/admin/merchants', { name, code, language: f.lang, tone: f.tone, livechatGroup: f.lg.trim() || null, defaultEntries: f.defaults, country: f.country || null, languages: f.langs, login });
     await onDone(); nav('/admin/merchants/' + code);                                  // the new merchant's page opens with its setup checklist
   };
   return (
@@ -97,10 +103,12 @@ function MerchantDialog({ onClose, onDone }: { onClose: () => void; onDone: () =
       <div className="form">
         <label className="fld"><span>{T('Name')}</span><input placeholder={T('e.g. W88')} autoFocus value={f.name} onChange={on('name')} /></label>
         <label className="fld"><span>{T('Code (letters and digits, optional)')}</span><input placeholder={T('made from the name')} value={f.code} onChange={on('code')} /></label>
-        <label className="fld"><span>{T('Main language')}</span><select value={f.lang} onChange={on('lang')}><option value="en">English</option><option value="ms">Bahasa Melayu</option><option value="zh">中文</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="tl">Filipino</option></select></label>
+        <label className="fld"><span>{T('Country')}</span><select value={f.country} onChange={(e) => pickCountry(e.target.value)}><option value="">{T('Not chosen')}</option>{COUNTRIES.map((c) => <option key={c.code} value={c.code}>{panelLang === 'zh' ? c.zh : c.name}</option>)}</select></label>
+        <label className="fld"><span>{T('Main language')}</span><select value={f.lang} onChange={(e) => pickMain(e.target.value)}><option value="en">English</option><option value="ms">Bahasa Melayu</option><option value="zh">中文</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="tl">Filipino</option></select></label>
         <label className="fld"><span>{T('Tone')}</span><select value={f.tone} onChange={on('tone')}><option value="friendly">{T('Friendly')}</option><option value="formal">{T('Formal')}</option></select></label>
         <label className="fld"><span>{T('LiveChat group (optional)')}</span><input type="number" value={f.lg} onChange={on('lg')} /></label>
         <label className="fld"><span>{T('First staff login (optional)')}</span><input autoComplete="off" placeholder={T('username')} value={f.user} onChange={on('user')} /></label>
+        <div className="fld full"><span>{T('Languages the merchant uses')}</span><div className="segs pills" role="group" aria-label={T('Languages')}>{LANG_NAMES.map(([k, n]) => <button key={k} type="button" aria-pressed={f.langs.includes(k)} disabled={k === f.lang} title={k === f.lang ? T('The main language stays on') : ''} onClick={() => toggleLang(k)}>{T(n)}</button>)}</div></div>
         <label className="tog full" style={{ alignItems: 'flex-start' }}><input type="checkbox" checked={f.defaults} onChange={(e) => setF({ ...f, defaults: e.target.checked })} style={{ marginTop: 3 }} /><span><b>{T('Start with the default entries')}</b><br /><span className="sub">{T("A copy of the standard entries (deposit, withdraw, password, hours…) as drafts. Check the amounts, then set them live. Untick for an empty knowledge base.")}</span></span></label>
         <label className="fld"><span>{T('Password for it')}</span><input type="password" autoComplete="new-password" placeholder={T('at least 6 characters')} value={f.pass} onChange={on('pass')} /></label></div>
     </FormDialog>
