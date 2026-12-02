@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { usePanel } from '../store';
 import { api } from '../../lib/api';
 import ImportGrid from './ImportGrid';
+import LangNotice from './LangNotice';
 import { readXlsx, rowsToCsv, writeXlsx } from '../xlsx';
 import { BLANK_ROWS, EXAMPLE_ROWS, WIDTHS } from '../importSamples';
 import { TO_WRITE, STARTER_ENTRIES, STARTER_TAGS, STARTER_TOPICS_NEW, COVERED_ELSEWHERE, starterCsv, luckypayCsv, LUCKYPAY_ENTRIES } from '../starterPack';
@@ -127,6 +128,8 @@ export default function Import() {
   };
 
   return (
+    <>
+      <LangNotice />
     <div className="card"><div className="head"><div><h2>{T('Import')} · {p.M.name}</h2><div className="sub">{T('Add many answers at one time. Nothing goes live until you publish.')}</div></div><button className="linkbtn" type="button" onClick={() => nav('/admin/guide')}>{T('How to import →')}</button></div>
       {p.ai.translate && <div className="imptip" role="note"><span aria-hidden="true">🌐</span><span><b>{T('Write in one language only')}</b> {T('(English is fine). The AI translates the other languages for you.')}</span></div>}
       <div className="steps" style={{ marginTop: 12 }}>
@@ -197,5 +200,6 @@ export default function Import() {
             <div className="sub" style={{ marginTop: 6 }}>{T('Blocked entries are left out. Warnings do not stop an import. Updated entries keep their live or draft status.')}</div></details>
         </div></div>
       </div></div>
+    </>
   );
 }

@@ -4,6 +4,7 @@ import { api } from '../../lib/api';
 import { usePanel } from '../store';
 import KbGrid from './KbGrid';
 import KbLanguages from './KbLanguages';
+import LangNotice from './LangNotice';
 import TranslateAll, { useTranslateJobs } from './TranslateAll';
 import { autoOn, needsTranslation, sourceLang, targetLangs, translateEntry } from '../autotr';
 import { ASPECT_LABEL, LANGS, LN, addOwnTopic, clone, entryProblems, langState, slug, topicList, topicNames, type Entry } from '../model';
@@ -69,6 +70,7 @@ export default function Kb() {
   };
   return (
     <>
+      <LangNotice hide={tab === 'languages'} onOpen={() => setTab('languages')} />
       <div className="card"><div className="head"><div><h2>{t('Knowledge base')} · {p.M.name}</h2><div className="sub">{t('What the bot may answer for this merchant. Only live entries are used.')}</div></div>
         <span className="tools">{tab === 'entries' && <span className="segs viewsw" role="group" aria-label="View"><button type="button" aria-pressed={view === 'table'} onClick={() => setView('table')} title={t('Edit the answers and example questions in a table')}>{t('Table')}</button><button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>{t('List')}</button></span>}
         {tj.count > 0 && <button className="btn" type="button" title={t(p.ai.translate ? 'Fill every empty language of every entry with the AI' : 'The AI is off. Add the Anthropic key to .env.')} onClick={() => setTrAll(true)}>{t('Translate all')} ({tj.count})</button>}

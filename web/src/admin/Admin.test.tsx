@@ -14,7 +14,7 @@ let withKb = false;
 const kbEntry = (id: number, key: string, status: 'live' | 'draft', answer: string) => ({ id, merchant: 'B', category: 'General', intent_key: key, topic: 'deposit', aspect: null, topic_optional: false, status, translations: { en: { question_examples: [key + ' one', key + ' two', key + ' three'], answer_text: answer } } });
 const kbList = () => (withKb ? [kbEntry(1, 'dep_how', 'live', 'Go to Wallet.'), kbEntry(2, 'dep_time', 'live', 'Five minutes.'), kbEntry(3, 'dep_limit', 'draft', 'RM30 to RM30,000.'), kbEntry(4, 'dep_bonus', 'draft', 'TO WRITE: the bonus rules')] : []);
 const state = (role: 'admin' | 'staff') => ({
-  versions: { A: 3, B: 2 }, sharedVer: 1, stamp: 9, merchants: role === 'admin' ? [{ code: 'A', name: 'LuckyPay', bot_mode: botMode, default_language: defA, languages: langsA, auto_translate: autoTr ? 1 : 0 }, { code: 'B', name: 'SwiftWallet', auto_translate: autoTr ? 1 : 0 }] : [{ code: 'B', name: 'SwiftWallet', auto_translate: autoTr ? 1 : 0 }],
+  versions: { A: 3, B: 2 }, sharedVer: 1, stamp: 9, merchants: role === 'admin' ? [{ code: 'A', name: 'LuckyPay', bot_mode: botMode, default_language: defA, country: countryA, languages: langsA, auto_translate: autoTr ? 1 : 0 }, { code: 'B', name: 'SwiftWallet', auto_translate: autoTr ? 1 : 0 }] : [{ code: 'B', name: 'SwiftWallet', auto_translate: autoTr ? 1 : 0 }],
   history: [{ kind: 'merchant', merchant: role === 'admin' ? 'A' : 'B', version: 3, actor: 'admin', summary: 'Edited', ago: 'today' }], user: { username: 'u', role, merchant: role === 'admin' ? null : 'B' }, ai: { pick: false, write: false, describe: false, translate: true, suggest: true },
   snapshot: {
     kb: kbList(), aliases: { deposit: { en: ['deposit', 'dep', 'depo', 'dps'], ms: [], zh: ['充值'] } }, mAliases: { A: [], B: [] }, aspects: {}, smalltalk: {}, guard: { abuse: {}, abuse_soft: {} }, fillers: { en: ['lah'], ms: [], zh: [] },
@@ -27,6 +27,7 @@ const REPORT = { chatsBy: { members: 12, visitors: 30 }, from: '2026-11-01', to:
 let botMode: 'listening' | 'answering' = 'answering';
 let testsOverride: { results: object[]; pass: number; total: number } | null = null;     // what the sample-message check returns, when a test needs something else
 let autoTr = false;                                     // automatic translation of the merchants (off in most tests, so they see no extra changes)
+let countryA: string | null = null;                     // the country of LuckyPay (null: never chosen)
 let defA: string | undefined;                          // the main language of LuckyPay (undefined: English)
 let langsA: string | null = null;                       // the languages LuckyPay has switched on (null: it never chose)
 let importedMsgs: { chat: string; from: string; text: string }[] = [];
@@ -86,7 +87,7 @@ const open = (role: 'admin' | 'staff', route = '/admin/kw', translate = true) =>
   return render(<MemoryRouter initialEntries={[route]}><Routes><Route path="/admin/*" element={<Admin />} /></Routes></MemoryRouter>);
 };
 
-beforeEach(() => { archivedEcho = false; defA = undefined; autoTr = false; botMode = 'answering'; localStorage.clear(); localStorage.setItem('topicsView', 'list'); localStorage.setItem('kbView', 'list'); withKb = false; setupDone = false; lcLines = []; lcRefuse = false; peopleBig = false; });
+beforeEach(() => { countryA = null; archivedEcho = false; defA = undefined; autoTr = false; botMode = 'answering'; localStorage.clear(); localStorage.setItem('topicsView', 'list'); localStorage.setItem('kbView', 'list'); withKb = false; setupDone = false; lcLines = []; lcRefuse = false; peopleBig = false; });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe('Control panel', () => {
@@ -1186,6 +1187,19 @@ describe('Control panel', () => {
     expect(screen.queryByRole('group', { name: 'View' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Entries' }));
     expect(screen.getByRole('group', { name: 'View' })).toBeTruthy();
+  });
+  it('a notice asks to set the languages while the country was never chosen: a button for an admin, "ask an admin" for staff, gone once set', async () => {
+    open('admin', '/admin/kb');
+    expect(await screen.findByText('Set the languages first.')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Open Languages' }));
+    expect(await screen.findByText('Languages for LuckyPay')).toBeTruthy();
+    expect(screen.queryByText('Set the languages first.')).toBeNull();                                      // not shown on the Languages tab itself
+    cleanup(); open('staff', '/admin/kb');
+    expect(await screen.findByText(/Ask an admin to choose the country/)).toBeTruthy(); expect(screen.queryByRole('button', { name: 'Open Languages' })).toBeNull();
+    cleanup(); open('staff', '/admin/imp');                                                                 // also on the Import page
+    expect(await screen.findByText('Set the languages first.')).toBeTruthy();
+    cleanup(); countryA = 'MY'; open('admin', '/admin/kb');
+    await screen.findByRole('button', { name: 'Add entry' }); expect(screen.queryByText('Set the languages first.')).toBeNull();     // the country is set: no notice
   });
   it('the list shows a dot only for the languages of the merchant, not all six', async () => {
     withKb = true; open('staff', '/admin/kb');
