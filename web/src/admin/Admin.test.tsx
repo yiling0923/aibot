@@ -453,6 +453,7 @@ describe('Control panel', () => {
   it('Add merchant: choosing a country sets its main language and ticks its languages', async () => {
     open('admin', '/admin/users');
     await userEvent.click(await screen.findByRole('button', { name: /Add merchant/ }));
+    expect([...(await screen.findByLabelText('Country') as HTMLSelectElement).options].map((o) => o.value)).toEqual(['', 'MY', 'SG', 'VN', 'TH', 'PH', 'ID']);   // only these six countries
     await userEvent.selectOptions(await screen.findByLabelText('Country'), 'VN');
     expect((screen.getByLabelText('Main language') as HTMLSelectElement).value).toBe('vi');
     const langs = screen.getByRole('group', { name: 'Languages' });

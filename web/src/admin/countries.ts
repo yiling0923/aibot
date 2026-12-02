@@ -7,10 +7,6 @@ export const COUNTRIES: Country[] = [
   { code: 'TH', name: 'Thailand', zh: '泰国', tz: 'Asia/Bangkok', utc: 'UTC+7', langs: ['th', 'en'], currency: '฿' },
   { code: 'PH', name: 'Philippines', zh: '菲律宾', tz: 'Asia/Manila', utc: 'UTC+8', langs: ['tl', 'en'], currency: '₱' },
   { code: 'ID', name: 'Indonesia', zh: '印度尼西亚', tz: 'Asia/Jakarta', utc: 'UTC+7', langs: ['en', 'ms'], currency: 'Rp' },
-  { code: 'HK', name: 'Hong Kong', zh: '香港', tz: 'Asia/Hong_Kong', utc: 'UTC+8', langs: ['zh', 'en'], currency: 'HK$' },
-  { code: 'CN', name: 'China', zh: '中国', tz: 'Asia/Shanghai', utc: 'UTC+8', langs: ['zh', 'en'], currency: '¥' },
-  { code: 'TW', name: 'Taiwan', zh: '台湾', tz: 'Asia/Taipei', utc: 'UTC+8', langs: ['zh', 'en'], currency: 'NT$' },
-  { code: 'IN', name: 'India', zh: '印度', tz: 'Asia/Kolkata', utc: 'UTC+5:30', langs: ['en'], currency: '₹' },
 ];
 export const countryOf = (code?: string | null): Country | undefined => COUNTRIES.find((c) => c.code === (code ?? '').toUpperCase());
 /** A country guessed from the money sign, when none was chosen yet. */
