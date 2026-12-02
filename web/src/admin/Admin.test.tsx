@@ -798,7 +798,12 @@ describe('Control panel', () => {
     expect(screen.getByRole('progressbar', { name: 'Days listening' }).getAttribute('aria-valuenow')).toBe('12');
     expect(screen.getByText('chats seen').previousSibling?.textContent).toBe('18'); expect(screen.getByText('questions saved').previousSibling?.textContent).toBe('40');
     expect(screen.getByText('deposit not in yet')).toBeTruthy(); expect(screen.getByText(/Please send your receipt/)).toBeTruthy();
-    expect(screen.getByText(/Already answered: withdraw_time/)).toBeTruthy();                                   // the knowledge base covers this one: no button
+    expect(screen.getByText('Already answered')).toBeTruthy(); expect(screen.getByText('withdraw_time')).toBeTruthy();       // the knowledge base covers this one: a status badge, and a button to open the entry
+    expect(screen.getByRole('button', { name: 'Open the entry' })).toBeTruthy();
+    const filt = screen.getByRole('group', { name: 'Show' });                                                   // filter: All / To do / Done
+    await userEvent.click(within(filt).getByRole('button', { name: /^Done/ })); expect(screen.queryByText('deposit not in yet')).toBeNull(); expect(screen.getByText('Already answered')).toBeTruthy();
+    await userEvent.click(within(filt).getByRole('button', { name: /^To do/ })); expect(screen.getByText('deposit not in yet')).toBeTruthy(); expect(screen.queryByText('Already answered')).toBeNull();
+    await userEvent.click(within(filt).getByRole('button', { name: /^All/ }));
     expect(document.querySelector('.vchip.warn')?.textContent).toMatch(/Listening/);                            // also in the top bar, on every page
     await userEvent.click(screen.getByRole('button', { name: 'Add to Knowledge base' }));
     expect(screen.getByText('Added as a draft')).toBeTruthy(); expect(screen.getByRole('button', { name: /^Publish/ }).textContent).toMatch(/1/);

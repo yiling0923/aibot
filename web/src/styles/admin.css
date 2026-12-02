@@ -996,3 +996,13 @@ details.moreopt{background:none;padding:0}
 .side .brand{font-size:14px;line-height:1.25;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .side .brand small{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .side .brandwrap>div{min-width:0}
+
+/* Learning: What customers asked, one row per question; the status badge and the buttons each have their own column */
+.lrnfilter{margin:6px 0 4px}
+.lrn2 td{vertical-align:middle;padding-top:12px;padding-bottom:12px}.lrn2 th{white-space:nowrap}
+.lrn2 .num{width:76px}.lcnt{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:var(--surface2);line-height:1.05}.lcnt b{font-size:17px}.lcnt small{font-size:10px;font-weight:600;color:var(--muted)}
+.lst{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:130px}.lst small{color:var(--muted);font-size:11.5px;padding-left:2px}
+.lbadge{display:inline-flex;align-items:center;height:24px;padding:0 11px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
+.lbadge.ok{background:var(--okbg);color:var(--ok)}.lbadge.ai{background:var(--infobg);color:var(--accent)}.lbadge.todo{background:var(--warnbg);color:var(--warn)}
+.lrn2 .lrnact{width:200px}.lrn2 .lrnbtns{width:100%}.lrn2 .lrnbtns .btn{width:100%;height:32px;display:flex;align-items:center;justify-content:center}
+.lwarn{margin-top:4px;font-size:12px;color:var(--warn);font-weight:600}

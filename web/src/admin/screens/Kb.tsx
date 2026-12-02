@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api';
 import { usePanel } from '../store';
@@ -41,6 +41,9 @@ export default function Kb() {
   const mlangs = [sourceLang(p.M), ...targetLangs(p.M)];                                // the languages of this merchant (Languages tab)
   const live = all.filter((e) => e.status === 'live').length, miss = all.filter((e) => mlangs.some((l) => langState(e, l) !== 'on')).length;
 
+  // Another page can ask for one entry to be opened (for example "Open the entry" on the Learning page).
+  const openKey = (loc.state as { open?: string } | null)?.open; const opened = useRef('');
+  useEffect(() => { if (openKey && opened.current !== openKey) { const e = all.find((x) => x.intent_key === openKey); if (e) { opened.current = openKey; open(e); } } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [openKey, all.length]);
   const picked = list.filter((e) => sel.has(e.id));
   const allShown = list.length > 0 && list.every((e) => sel.has(e.id));
   const toggle = (id: number) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });

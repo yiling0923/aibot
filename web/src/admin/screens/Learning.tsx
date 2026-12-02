@@ -108,6 +108,12 @@ export default function Learning() {
     setBusy(false);
   };
   const added = (g: Group) => mine.some((e) => e.category === 'Learned' && ((e.translations as Record<string, { question_examples?: string[] }>).en?.question_examples ?? []).includes(g.customers[0]?.text ?? '\u0000'));      // an entry made from this group already exists
+  const [gf, setGf] = useState<'all' | 'todo' | 'done'>('all');          // which questions to show
+  const statusOf = (g: Group): 'covered' | 'added' | 'todo' => (g.kind === 'covered' ? 'covered' : added(g) ? 'added' : 'todo');
+  /** The key of the entry that answers (or was made from) a question group, to open it. */
+  const entryKeyOf = (g: Group) => (g.kind === 'covered' ? g.intent : mine.find((e) => e.category === 'Learned' && ((e.translations as Record<string, { question_examples?: string[] }>).en?.question_examples ?? []).includes(g.customers[0]?.text ?? '\u0000'))?.intent_key);
+  /** A "reply" that is really one of the bot's own sentences (a staff reply seen in the chat may be the bot's). */
+  const botLike = (x: string) => /didn'?t quite catch that|which one do you need help with|you can contact an agent|anything else i can help|ada apa-apa lagi yang boleh|cần mình hỗ trợ gì thêm/i.test(x);
   const add = (g: Group, answer?: string) => {
     const key = slug(g.topic ? g.label + '_' + (g.customers[0]?.text ?? '') : g.customers[0]?.text ?? g.label).slice(0, 60) || 'learned_entry';
     const unique = (() => { let k = key, i = 2; while (mine.some((e) => e.intent_key === k)) k = key + '_' + i++; return k; })();
@@ -182,16 +188,18 @@ export default function Learning() {
       {d && <div className="card"><h3 style={{ margin: 0 }}>{t('What customers asked')}</h3>
         <div className="sub" style={{ marginBottom: 8 }}>{t('Grouped by meaning, most asked first, with the reply staff gave most often. The bot never uses a past reply by itself: you check it and add it to the Knowledge base, and the bot answers only from what is live there. Phone and bank numbers, emails and links are hidden in what is saved.')}</div>
         {!d.groups.length ? <div className="sub">{t('Nothing saved yet.')} {listening ? t('Once LiveChat sends customer messages to the bot, they show up here.') : t('Put the merchant in listening mode to collect conversations.')}</div>
-          : <div className="scroll"><table className="lrntable"><thead><tr><th className="num">{t('Asked')}</th><th>{t('What customers wrote')}</th><th>{t('What staff usually replied')}</th><th /></tr></thead><tbody>
-            {d.groups.map((g) => <tr key={g.key}>
-              <td className="num"><b>{g.count}</b>{g.withReply < g.count && <div className="sub">{t('{n} replied', { n: g.withReply })}</div>}</td>
-              <td><div className="kwchips">{g.customers.map((c) => <span className="kwchip" key={c.text}>{c.text}{c.n > 1 && <small>{c.n}</small>}</span>)}</div>{g.topic && g.kind !== 'covered' && <div className="sub" style={{ marginTop: 4 }}>{t('Topic:')} {g.topic}</div>}</td>
-              <td>{g.replies.length ? <><div className="clamp2">{g.replies[0].text}</div>{g.replies[0].n > 1 && <div className="sub">{t('given {n} times', { n: g.replies[0].n })}</div>}</> : <span className="sub">{t('No staff reply seen yet')}</span>}</td>
-              <td className="lrnact">{g.kind === 'covered' ? <span className="ltag ok" title={t('The knowledge base already answers this')}>{t('Already answered:')} {g.intent}</span>
-                : added(g) ? <span className="ltag ai">{t('Added as a draft')}</span>
-                : <div className="lrnbtns"><button className="btn sm pri" type="button" onClick={() => add(g)}>{t('Add to Knowledge base')}</button>
-                  {p.ai.draft && g.replies.length > 0 && <button className="btn sm" type="button" disabled={drafting === g.key} title={t('The AI writes one clean answer from what staff replied. You read and edit it before it is added.')} onClick={() => void makeDraft(g)}>{drafting === g.key ? t('Thinking…') : t('Draft answer with AI')}</button>}</div>}</td></tr>)}
-          </tbody></table></div>}
+          : <>
+            <div className="lrnfilter"><div className="segs" role="group" aria-label={t('Show')}>{([['all', 'All', d.groups.length], ['todo', 'To do', d.groups.filter((g) => statusOf(g) === 'todo').length], ['done', 'Done', d.groups.filter((g) => statusOf(g) !== 'todo').length]] as const).map(([k, l, n]) => <button key={k} type="button" aria-pressed={gf === k} onClick={() => setGf(k)}>{t(l)} <span className="n">{n}</span></button>)}</div></div>
+            <div className="scroll"><table className="lrntable lrn2"><thead><tr><th className="num">{t('Asked')}</th><th>{t('What customers wrote')}</th><th>{t('What staff usually replied')}</th><th>{t('Status')}</th><th>{t('Action')}</th></tr></thead><tbody>
+            {d.groups.filter((g) => gf === 'all' || (gf === 'todo') === (statusOf(g) === 'todo')).map((g) => { const st = statusOf(g); const key = entryKeyOf(g); const bot = g.replies.length > 0 && botLike(g.replies[0].text); return <tr key={g.key}>
+              <td className="num"><span className="lcnt"><b>{g.count}</b><small>{t(g.count === 1 ? 'time' : 'times')}</small></span></td>
+              <td><div className="kwchips">{g.customers.map((c) => <span className="kwchip" key={c.text}>{c.text}{c.n > 1 && <small>{c.n}</small>}</span>)}</div><div className="sub" style={{ marginTop: 4 }}>{g.withReply ? t(g.withReply === 1 ? '1 reply from staff' : '{n} replies from staff', { n: g.withReply }) : t('no staff reply yet')}{g.topic && g.kind !== 'covered' ? ' · ' + t('Topic:') + ' ' + g.topic : ''}</div></td>
+              <td>{g.replies.length ? <><div className="clamp2">{g.replies[0].text}</div>{g.replies[0].n > 1 && <div className="sub">{t('given {n} times', { n: g.replies[0].n })}</div>}{bot && <div className="lwarn">⚠ {t("This looks like a bot reply, not a person's.")}</div>}</> : <span className="sub">{t('No staff reply seen yet')}</span>}</td>
+              <td><div className="lst"><span className={'lbadge ' + (st === 'covered' ? 'ok' : st === 'added' ? 'ai' : 'todo')} title={st === 'covered' ? t('The knowledge base already answers this') : ''}>{t(st === 'covered' ? 'Already answered' : st === 'added' ? 'Added as a draft' : 'To do')}</span>{st === 'covered' && g.intent && <small>{g.intent}</small>}</div></td>
+              <td className="lrnact">{st !== 'todo' ? (key ? <div className="lrnbtns"><button className="btn sm" type="button" onClick={() => nav('/admin/kb', { state: { open: key } })}>{t('Open the entry')}</button></div> : null)
+                : <div className="lrnbtns"><button className={'btn sm' + (g.replies.length ? ' pri' : '')} type="button" onClick={() => add(g)}>{t(g.replies.length ? 'Add to Knowledge base' : 'Write the answer')}</button>
+                  {p.ai.draft && g.replies.length > 0 && <button className="btn sm" type="button" disabled={drafting === g.key} title={t('The AI writes one clean answer from what staff replied. You read and edit it before it is added.')} onClick={() => void makeDraft(g)}>{drafting === g.key ? t('Thinking…') : t('Draft answer with AI')}</button>}</div>}</td></tr>; })}
+          </tbody></table></div></>}
       </div>}
 
       {draft && <Modal label={t('AI draft answer')} wide onClose={() => setDraft(null)}>
