@@ -79,6 +79,7 @@ const open = (role: 'admin' | 'staff', route = '/admin/kw', translate = true) =>
     : url.startsWith('/api/admin/learning') ? LEARN()
     : /\/merchants\/[^/]+\/mode/.test(url) ? ((botMode = JSON.parse(String(init?.body)).mode), { ok: true })
     : url.startsWith('/api/admin/report') ? REPORT
+    : url.startsWith('/api/admin/detect-language') ? { lang: /^[\x00-\x7f]*$/.test(String(JSON.parse(String(init?.body ?? '{}')).text ?? '')) ? 'en' : null }
     : url.startsWith('/api/admin/publish') ? { published: [{ scope: 'merchant', code: 'A', ver: 4 }] }
     : url.startsWith('/api/admin/translate') ? { answer: 'Translated answer', examples: ['translated question'] }
     : url.startsWith('/api/admin/ranking') ? RANKING
@@ -1202,17 +1203,15 @@ describe('Control panel', () => {
     cleanup(); countryA = 'MY'; open('admin', '/admin/kb');
     await screen.findByRole('button', { name: 'Add entry' }); expect(screen.queryByText('Set the languages first.')).toBeNull();     // the country is set: no notice
   });
-  it('a new entry: you may type in any language of the merchant (not only the main one), and the others are written from it', async () => {
+  it('a new entry: the language you type in is found by itself (no choice), and the others are written from it', async () => {
     autoTr = true; defA = 'vi'; langsA = 'vi,en'; open('admin', '/admin/kb');
     await userEvent.click(await screen.findByRole('button', { name: 'Add entry' }));
-    const pick = screen.getByLabelText('The language you type in') as HTMLSelectElement;
-    expect(pick.value).toBe('vi'); expect([...pick.options].map((o) => o.value)).toEqual(['vi', 'en']);     // the main language first, then the others
-    await userEvent.selectOptions(pick, 'en');                                                               // I write English
+    expect(screen.queryByLabelText('The language you type in')).toBeNull();                                  // nothing to choose
     await userEvent.type(screen.getByPlaceholderText('e.g. daily_withdraw_limit'), 'english_entry');
-    await userEvent.type(document.querySelector('.pane textarea') as HTMLTextAreaElement, 'Go to Wallet > Deposit.');
+    await userEvent.type(document.querySelector('.pane textarea') as HTMLTextAreaElement, 'Go to Wallet > Deposit.');   // English, although the main language is Vietnamese
     await userEvent.selectOptions(screen.getByLabelText(/Topic \(required\)/), 'deposit');
     await userEvent.click(screen.getByRole('button', { name: 'Save and publish' }));
-    expect(await screen.findByText(/Translated into VI \(AI draft\)/)).toBeTruthy();                      // Vietnamese was made from the English text
+    expect(await screen.findByText(/Translated into VI \(AI draft\)/)).toBeTruthy();                      // detected as English, so Vietnamese was made from it
   });
   it('the list shows a dot only for the languages of the merchant, not all six', async () => {
     withKb = true; open('staff', '/admin/kb');

@@ -139,7 +139,7 @@ function Editor({ ed, setEd, onClose }: { ed: Ed; setEd: (e: Ed) => void; onClos
   /** Saves the entry to the draft. With `thenPublish` the Publish window opens next (only when the entry saved), so changing one answer is: type, Save and publish. */
   const save = async () => {
     if (!ed.intent_key.trim()) return p.toast(t('Give the entry a name first'));
-    if (!ed.id && !trOf(ed, ed.tab).answer_text.trim()) return p.toast(t('Add the answer first: it is the one the other languages are made from.'));
+    if (!ed.id && !trOf(ed, src).answer_text.trim()) return p.toast(t('Add the answer first: it is the one the other languages are made from.'));
     let topic = ed.topic; let newTopic = '';
     if (topic === '__new') { newTopic = slug(ed.newTopic); if (!newTopic) return p.toast(t('Type a name for the new topic')); topic = newTopic; }
     if (!topic) return p.toast(t('Choose a topic first. It is required.'));
@@ -148,9 +148,16 @@ function Editor({ ed, setEd, onClose }: { ed: Ed; setEd: (e: Ed) => void; onClos
     const steps = (ed.steps ?? []).map((x) => ({ kind: x.kind, ask: Object.fromEntries(Object.entries(x.ask ?? {}).map(([l, v]) => [l, (v ?? '').trim()]).filter(([, v]) => v)) as Record<string, string> })).filter((x) => x.ask.en || Object.keys(x.ask).length);
     if (steps.some((x) => !x.ask.en)) return p.toast(t('Write the English text of each question to the customer (section 5), or remove it'));
     let clean: Entry = { ...rest, steps: steps.length ? steps : undefined, intent_key: ed.intent_key.trim(), topic, aspect: useAspect ? ed.aspect : null, topic_optional: useAspect ? ed.topic_optional : false };
+    // A new entry: the language of the typed text is found by itself (the person does not choose it). The text moves to that language, and the others are made from it.
+    let typedLang = ed.tab;
+    if (!ed.id) {
+      const first = trOf(ed, src);
+      try { const r = await api<{ lang: string | null }>('/api/admin/detect-language', { text: first.answer_text }); if (r.lang && r.lang !== src) typedLang = r.lang; } catch { /* keep the main language */ }
+      if (typedLang !== src) clean = { ...clean, translations: { ...clean.translations, [src]: { question_examples: [], answer_text: '' }, [typedLang]: { question_examples: first.question_examples, answer_text: first.answer_text } } as Entry['translations'] };
+    }
     let made: string[] = [], terr = '';
     if (autoOn(p.M) && p.ai.translate) {
-      const typed = ed.tab;                                   // the language the person typed in is the one the others are made from (the main language unless changed)
+      const typed = typedLang;                                // the language that was detected in the text: the others are made from it
       const langs = needsTranslation(clean, typed, [src, ...targetLangs(p.M)].filter((l) => l !== typed), true);
       if (langs.length) { setSaving(true); const r = await translateEntry(p.merchant, clean, typed, langs); setSaving(false); made = Object.keys(r.made); terr = r.error ?? ''; clean = { ...clean, translations: { ...clean.translations, ...r.made } as Entry['translations'] }; }
     }
@@ -195,10 +202,8 @@ function Editor({ ed, setEd, onClose }: { ed: Ed; setEd: (e: Ed) => void; onClos
       </div>
       {isNew ? <>
       <div className="kbsec"><b>3</b> {t('What the bot says')}</div>
-      <label className="fld"><span>{t('The language you type in')}</span><select value={ed.tab} aria-label={t('The language you type in')} onChange={(e) => { const to = e.target.value, from = ed.tab; if (to === from) return; const cur = trOf(ed, from); setEd({ ...ed, tab: to, translations: { ...ed.translations, [from]: { question_examples: [], answer_text: '' }, [to]: { ...trOf(ed, to), question_examples: cur.question_examples, answer_text: cur.answer_text } } }); }}>{[src, ...targetLangs(p.M)].map((l) => <option key={l} value={l}>{t(LANG_NAMES.find(([k]) => k === l)?.[1] ?? l)}{l === src ? ' · ' + t('main') : ''}</option>)}</select>
-        <span className="sub">{t('Type the answer in this language. The AI writes it in all the other languages of this merchant when you save.')}</span></label>
       <label className="fld"><span>{t('Answer in {l} (facts only; the bot adds the tone)', { l: LN[ed.tab] })}</span><textarea lang={ed.tab} className={tx.ai ? 'ai-tr' : undefined} value={tx.answer_text} onChange={(e) => setTr({ answer_text: e.target.value })} /></label>
-      <div className="sub" style={{ marginTop: -4 }}>{tx.ai ? <><span className="aibadge">{t('AI draft · check')}</span> {t('Written by the AI. Edit it and the mark goes away.')}</> : ed.tab === src ? (autoOn(p.M) && p.ai.translate ? t('Type here. When you save, the empty languages of this merchant are filled in by the AI.') : '') : ''}</div>
+      <div className="sub" style={{ marginTop: -4 }}>{tx.ai ? <><span className="aibadge">{t('AI draft · check')}</span> {t('Written by the AI. Edit it and the mark goes away.')}</> : ed.tab === src ? (autoOn(p.M) && p.ai.translate ? t('Type in any language of this merchant. When you save, the AI finds the language and writes the other languages.') : '') : ''}</div>
       <div className="kbsec"><b>4</b> {t('How customers ask for it')}</div>
       <div><h3>{t('Example questions')} ({tx.question_examples.length}) <span className={'pill ' + (tx.question_examples.length >= 3 ? 'ok' : 'warn')}>{tx.question_examples.length >= 3 ? t('enough') : t('add {n} more', { n: 3 - tx.question_examples.length })}</span> <span className="sub">{t('at least 3, include slang')}</span></h3>
         <div className="chips">{tx.question_examples.map((x, i) => <span className="chip" key={i}>{x}<button type="button" aria-label={t('Remove')} onClick={() => setTr({ question_examples: tx.question_examples.filter((_, j) => j !== i) })}>×</button></span>)}{!tx.question_examples.length && <span className="sub">{t('None yet')}</span>}</div>

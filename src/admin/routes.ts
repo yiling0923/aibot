@@ -11,6 +11,7 @@ import type { SessionUser } from '../auth/session';
 import type { AiService } from '../ai/types';
 import { checkDraft, checkTranslation } from '../ai/validator';
 import { Store } from '../bot/store';
+import { detectTextLanguage } from '../engine/detect';
 import { knowledgeFromSnapshot, readMerchants, readSnapshot, writeSnapshot, type MerchantMeta, type Snapshot } from './snapshot';
 import { Tenants, tbl } from '../db/tenants';
 import { ensureVersions, readVersion, merchantSig, merchantSlice, recordVersion, sharedSig, sharedSlice, versionState, withMerchantSlice, withSharedSlice, type MerchantSlice, type SharedSlice } from './versions';
@@ -212,6 +213,9 @@ export function adminRoutes(app: FastifyInstance, ctx: AdminCtx) {
     if (!check.ok) return reply.code(422).send({ error: `The translation was refused because ${check.reason}. Try again, or write it yourself.` });
     return { answer: t.answer, examples: t.examples };
   });
+
+  /** Which language a text typed in the panel is written in, so the AI can write the others from it. `lang` is null when it cannot tell. */
+  app.post<{ Body: { text?: string } }>(`${A}/detect-language`, async (req) => ({ lang: detectTextLanguage(String(req.body?.text ?? '').slice(0, 4000)) }));
 
   /** Suggests new example questions for an entry, as a draft for a person to approve one by one. The questions already on the entry are never returned again. */
   app.post<{ Body: { merchant: string; lang?: string; intentKey?: string; topic?: string; answer?: string; examples?: string[]; count?: number } }>(`${A}/suggest-questions`, async (req, reply) => {
