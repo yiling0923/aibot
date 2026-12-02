@@ -6,6 +6,7 @@ import { migrate } from '../src/db/migrate';
 import { seed, DEMO_ADMIN, DEMO_STAFF_PASSWORD } from '../src/db/seed';
 import { buildApp } from '../src/server/app';
 import { seedJson } from './helpers';
+import { issueKey, resolveKey } from '../src/connector/keys';
 
 const url = process.env.TEST_DATABASE_URL;
 let pool: Pool | null = null;
@@ -77,12 +78,31 @@ describe.skipIf(!reachable)('merchants and logins (needs TEST_DATABASE_URL)', ()
     expect((await post('/api/chat/message', { sessionId: s.sessionId, text: 'hmm blah blah' }, c)).json().turn.trace.decision).toBe('HANDOFF');
   });
 
+  it('archives a merchant (lists, bot key and logins stop) without erasing anything, and restores it', async () => {
+    expect((await post('/api/admin/merchants', { code: 'ARCH', name: 'Arch Co', login: { username: 'archco', password: 'archpass1' } }, admin)).statusCode).toBe(200);
+    const { key } = await issueKey(pool!, 'ARCH', { createdBy: 'test' });
+    expect(await resolveKey(pool!, 'Bearer ' + key)).toBe('ARCH');
+    expect((await post('/api/admin/merchants/ARCH/archive', { confirm: 'wrong' }, admin)).statusCode).toBe(400);              // the code must be typed
+    expect((await post('/api/admin/merchants/ARCH/archive', { confirm: 'ARCH' }, staffA)).statusCode).toBe(403);                // only an admin
+    expect((await post('/api/admin/merchants/ARCH/archive', { confirm: 'arch' }, admin)).statusCode).toBe(200);
+    const list = (await get('/api/admin/people', admin)).json().merchants.find((m: { code: string }) => m.code === 'ARCH');
+    expect(list.status).toBe('archived'); expect(list.entries).toBeGreaterThan(0);                                              // still there, nothing erased
+    expect((await get('/api/admin/state', admin)).json().merchants.map((m: { code: string }) => m.code)).not.toContain('ARCH');   // gone from the panel's lists
+    expect(await resolveKey(pool!, 'Bearer ' + key)).toBeNull();                                                              // the bot key does not work
+    expect((await login('archco', 'archpass1')).status).toBe(401);                                                            // nor does the staff login
+    expect((await post('/api/admin/merchants', { code: 'ARCH', name: 'Again' }, admin)).statusCode).toBe(409);               // the code stays taken
+    expect((await post('/api/admin/merchants/ARCH/restore', {}, admin)).statusCode).toBe(200);
+    expect(await resolveKey(pool!, 'Bearer ' + key)).toBe('ARCH'); expect((await login('archco', 'archpass1')).status).toBe(200);   // everything works again
+    expect((await get('/api/admin/state', admin)).json().merchants.map((m: { code: string }) => m.code)).toContain('ARCH');
+    expect((await post('/api/admin/merchants/NOPE/archive', { confirm: 'NOPE' }, admin)).statusCode).toBe(404);
+  });
+
   it('refuses a bad or duplicate merchant code and says why', async () => {
     expect((await post('/api/admin/merchants', { code: 'W88', name: 'Again' }, admin)).statusCode).toBe(409);
     expect((await post('/api/admin/merchants', { code: 'x', name: 'Short' }, admin)).statusCode).toBe(400);
     expect((await post('/api/admin/merchants', { code: 'has space', name: 'Bad' }, admin)).statusCode).toBe(400);
     expect((await post('/api/admin/merchants', { code: 'NONAME', name: '  ' }, admin)).statusCode).toBe(400);
-    expect((await get('/api/admin/people', admin)).json().merchants.length).toBe(seedJson.merchants.length + 3);      // W88, Default Co and Bare Co: the refused ones were not added
+    expect((await get('/api/admin/people', admin)).json().merchants.length).toBe(seedJson.merchants.length + 4);      // W88, Default Co, Bare Co and Arch Co: the refused ones were not added
   });
 
   it('each merchant has its own versions: a publish and a roll back never touch another merchant', async () => {

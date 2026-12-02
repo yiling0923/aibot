@@ -6,7 +6,7 @@ import { IconBtn, Modal } from '../ui';
 import { useT } from '../i18n';
 import { countryOf } from '../countries';
 
-interface PeopleData { merchants: { code: string; name: string; tone: string; entries: number; chatsToday?: number; country?: string | null; languages?: string[]; logins: string[]; link?: { hasKey: boolean; lastUsedAt: string | null } }[]; users: { username: string; role: string; merchant: string | null }[] }
+interface PeopleData { merchants: { code: string; name: string; tone: string; entries: number; status?: string; chatsToday?: number; country?: string | null; languages?: string[]; logins: string[]; link?: { hasKey: boolean; lastUsedAt: string | null } }[]; users: { username: string; role: string; merchant: string | null }[] }
 /** "2h ago", "3d ago": how long since a time. */
 const ago = (iso: string | null, T: (s: string, v?: Record<string, string | number>) => string) => { if (!iso) return ''; const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 1 ? T('just now') : m < 60 ? T('{n} min ago', { n: m }) : m < 1440 ? T('{n}h ago', { n: Math.round(m / 60) }) : T('{n}d ago', { n: Math.round(m / 1440) }); };
 type Dlg = { kind: 'merchant' } | { kind: 'user' } | { kind: 'reset'; user: string } | null;
@@ -22,7 +22,7 @@ function Av({ name, seed }: { name: string; seed: string }) {
 export default function People() {
   const p = usePanel(); const nav = useNavigate(); const { t: T, lang } = useT();
   const [P, setP] = useState<PeopleData>({ merchants: [], users: [] }); const [dlg, setDlg] = useState<Dlg>(null);
-  const [view, setView] = useState<'merchants' | 'logins'>('merchants'); const [conn, setConn] = useState<'all' | 'on' | 'off'>('all');
+  const [view, setView] = useState<'merchants' | 'logins'>('merchants'); const [conn, setConn] = useState<'all' | 'on' | 'off' | 'arch'>('all');
   const [mq, setMq] = useState(''); const [role, setRole] = useState<'all' | 'admin' | 'staff'>('all');
   const load = useCallback(async () => setP(await api<PeopleData>('/api/admin/people')), []);
   useEffect(() => { load().catch((e: Error) => p.toast(T('Could not load: ') + e.message)); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
@@ -30,26 +30,30 @@ export default function People() {
     if (!confirm(T('Remove the login "{u}"?', { u }))) return;
     try { await api('/api/admin/users/delete', { username: u }); p.toast(T('Login removed')); await load(); } catch (e) { p.toast((e as Error).message); }
   };
+  const restore = async (code: string, name: string) => {
+    try { await api(`/api/admin/merchants/${encodeURIComponent(code)}/restore`, {}); p.toast(T('Restored {n}', { n: name })); await load(); await p.reloadAll(); } catch (e) { p.toast((e as Error).message); }
+  };
   const Q = mq.trim().toLowerCase();
-  const connected = P.merchants.filter((m) => m.link?.hasKey).length; const maxToday = Math.max(1, ...P.merchants.map((m) => m.chatsToday ?? 0));
-  const merchants = P.merchants.filter((m) => (!Q || (m.name + ' ' + m.code).toLowerCase().includes(Q)) && (conn === 'all' || (conn === 'on') === !!m.link?.hasKey));
+  const live = P.merchants.filter((m) => m.status !== 'archived'); const archived = P.merchants.filter((m) => m.status === 'archived');       // an archived merchant is kept, but it is not in the lists
+  const connected = live.filter((m) => m.link?.hasKey).length; const maxToday = Math.max(1, ...live.map((m) => m.chatsToday ?? 0));
+  const merchants = (conn === 'arch' ? archived : live).filter((m) => (!Q || (m.name + ' ' + m.code).toLowerCase().includes(Q)) && (conn === 'all' || conn === 'arch' || (conn === 'on') === !!m.link?.hasKey));
   const users = P.users.filter((u) => role === 'all' || u.role === role);
   const admins = P.users.filter((u) => u.role === 'admin').length;
   return (
     <>
-      <div className="pview"><div className="segs" role="group" aria-label={T('Show')}>{([['merchants', 'Merchants', P.merchants.length], ['logins', 'Logins', P.users.length]] as const).map(([k, l, n]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)}>{T(l)} <span className="n">{n}</span></button>)}</div></div>
-      {view === 'merchants' && <div className="card"><div className="head"><div><h2>{T('Merchants')} <span className="cnt2">{P.merchants.length}</span></h2><div className="sub">{T('Each merchant has its own answers, words and settings. Open a merchant to connect it to LiveChat and set its AI keys.')}</div></div><button className="btn pri" type="button" onClick={() => setDlg({ kind: 'merchant' })}>＋ {T('Add merchant')}</button></div>
-        <div className="pbar">{P.merchants.length > 5 && <input type="search" aria-label={T('Find a merchant')} placeholder={T('Find a merchant')} value={mq} onChange={(e) => setMq(e.target.value)} />}
-          <div className="segs" role="group" aria-label={T('Show merchants')}>{([['all', 'All', P.merchants.length], ['on', 'Connected', connected], ['off', 'Needs a bot key', P.merchants.length - connected]] as const).map(([k, l, n]) => <button key={k} type="button" aria-pressed={conn === k} onClick={() => setConn(k)}>{T(l)} <span className="n">{n}</span></button>)}</div></div>
+      <div className="pview"><div className="segs" role="group" aria-label={T('Show')}>{([['merchants', 'Merchants', live.length], ['logins', 'Logins', P.users.length]] as const).map(([k, l, n]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)}>{T(l)} <span className="n">{n}</span></button>)}</div></div>
+      {view === 'merchants' && <div className="card"><div className="head"><div><h2>{T('Merchants')} <span className="cnt2">{live.length}</span></h2><div className="sub">{T('Each merchant has its own answers, words and settings. Open a merchant to connect it to LiveChat and set its AI keys.')}</div></div><button className="btn pri" type="button" onClick={() => setDlg({ kind: 'merchant' })}>＋ {T('Add merchant')}</button></div>
+        <div className="pbar">{live.length > 5 && <input type="search" aria-label={T('Find a merchant')} placeholder={T('Find a merchant')} value={mq} onChange={(e) => setMq(e.target.value)} />}
+          <div className="segs" role="group" aria-label={T('Show merchants')}>{([['all', 'All', live.length], ['on', 'Connected', connected], ['off', 'Needs a bot key', live.length - connected], ...(archived.length ? [['arch', 'Archived', archived.length] as const] : [])] as const).map(([k, l, n]) => <button key={k} type="button" aria-pressed={conn === k} onClick={() => setConn(k)}>{T(l)} <span className="n">{n}</span></button>)}</div></div>
         <table className="ptable"><thead><tr><th>{T('Merchant')}</th><th>{T('Tone')}</th><th className="num">{T('Answers')}</th><th>{T('Country')}</th><th>{T('Languages')}</th><th>{T('Chats today')}</th><th>{T('LiveChat link')}</th><th></th></tr></thead><tbody>
-          {merchants.map((m) => <tr key={m.code} className="row" onClick={() => nav('/admin/merchants/' + m.code)}>
+          {merchants.map((m) => { const isArch = m.status === 'archived'; return <tr key={m.code} className={isArch ? 'row arch' : 'row'} onClick={() => { if (!isArch) nav('/admin/merchants/' + m.code); }}>
             <td><div className="mcell"><Av name={m.name} seed={m.code} /><div><a className="mname" href={'/admin/merchants/' + m.code} onClick={(e) => { e.preventDefault(); e.stopPropagation(); nav('/admin/merchants/' + m.code); }}>{m.name}</a><span className="mcode">{m.code}{m.logins.length ? ' · ' + m.logins.join(', ') : ''}</span></div></div></td>
             <td><span className="pill">{T(m.tone)}</span></td><td className="num">{m.entries}</td>
             <td>{(() => { const c = countryOf(m.country); return c ? <><span className="cc">{c.code}</span> {lang === 'zh' ? c.zh : c.name}<div className="mcode">{c.utc}</div></> : <span className="sub">{T('Not chosen')}</span>; })()}</td>
             <td className="lgtags">{(m.languages ?? []).length && (m.languages ?? []).length < 6 ? (m.languages ?? []).map((l) => <span key={l}>{l.toUpperCase()}</span>) : <span className="sub">{T('All')}</span>}</td>
             <td><span className="tbar2"><i style={{ width: Math.round(((m.chatsToday ?? 0) * 100) / maxToday) + '%' }} /></span>{m.chatsToday ?? 0}</td>
             <td>{m.link?.hasKey ? <span className="pill ok">{T('Connected')}{m.link.lastUsedAt ? ' · ' + T('used {a}', { a: ago(m.link.lastUsedAt, T) }) : ' · ' + T('not used yet')}</span> : <><span className="pill warn">{T('No bot key yet')}</span> <span className="sub">· {T('Set up')} →</span></>}</td>
-            <td className="num" onClick={(e) => e.stopPropagation()}><IconBtn tip={T('Open')} onClick={() => nav('/admin/merchants/' + m.code)}><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></IconBtn></td></tr>)}
+            <td className="num" onClick={(e) => e.stopPropagation()}>{isArch ? <button className="btn sm" type="button" onClick={() => void restore(m.code, m.name)}>{T('Restore')}</button> : <IconBtn tip={T('Open')} onClick={() => nav('/admin/merchants/' + m.code)}><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></IconBtn>}</td></tr>; })}
           {!merchants.length && <tr><td colSpan={8}><div className="kwempty"><b>{P.merchants.length ? T('No merchant matches “{q}”.', { q: mq.trim() }) : T('No merchants yet.')}</b><span>{T(P.merchants.length ? 'Check the spelling, or clear the search.' : 'Press “Add merchant” to create the first one.')}</span></div></td></tr>}</tbody></table></div>}
       {view === 'logins' && <div className="card"><div className="head"><div><h2>{T('Logins')} <span className="cnt2">{P.users.length}</span></h2><div className="sub">{T('Staff can only see their own merchant. Admins see every merchant.')}</div></div><button className="btn pri" type="button" onClick={() => setDlg({ kind: 'user' })}>＋ {T('Add login')}</button></div>
         {P.users.length > 4 && <div className="pbar"><div className="segs" role="group" aria-label={T('Show logins')}>{([['all', 'All', P.users.length], ['admin', 'Admins', admins], ['staff', 'Staff', P.users.length - admins]] as const).map(([k, l, n]) => <button key={k} type="button" aria-pressed={role === k} onClick={() => setRole(k)}>{T(l)} <span className="n">{n}</span></button>)}</div></div>}

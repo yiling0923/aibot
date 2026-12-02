@@ -33,13 +33,13 @@ export function peopleRoutes(app: FastifyInstance, ctx: PeopleCtx) {
       const [m] = await q(pool, 'SELECT code, name, default_language, livechat_group_id, handoff_group_id, country, languages FROM merchants WHERE id = ?', [t.id]);
       const [st] = await q(pool, `SELECT tone FROM ${tbl(t.db, 'settings')} WHERE id = 1`); const [n] = await q(pool, `SELECT COUNT(*) AS n FROM ${tbl(t.db, 'kb_entries')}`);
       let today = 0; try { const [c] = await q(pool, `SELECT COUNT(DISTINCT m.session_id) AS n FROM ${tbl(t.db, 'chat_messages')} m JOIN ${tbl(t.db, 'chat_sessions')} s ON s.id = m.session_id WHERE s.source = 'live' AND m.created_at >= CURDATE()`); today = Number(c?.n ?? 0); } catch { /* an older database: no count */ }
-      merchants.push({ ...m, tone: st?.tone ?? 'friendly', entries: n.n, chatsToday: today } as RowDataPacket);
+      merchants.push({ ...m, status: t.status, tone: st?.tone ?? 'friendly', entries: n.n, chatsToday: today } as RowDataPacket);
     }
     const keyInfo = new Map<string, { last: Date | null }>();           // an active bot key per merchant, and when LiveChat last used it
     try { for (const r of await q(pool, 'SELECT m.code, MAX(k.last_used_at) AS last FROM bot_api_keys k JOIN merchants m ON m.id = k.merchant_id WHERE k.revoked_at IS NULL GROUP BY m.code')) keyInfo.set(r.code, { last: r.last ?? null }); } catch { /* no key table yet */ }
     const users = await q(pool, 'SELECT u.username, u.role, m.code AS merchant FROM admin_users u LEFT JOIN merchants m ON m.id = u.merchant_id ORDER BY u.role, u.username');
     return {
-      merchants: merchants.map((m) => ({ code: m.code, name: m.name, language: m.default_language, tone: m.tone, entries: Number(m.entries), country: m.country ? String(m.country) : null, languages: parseLangs(m.languages) ?? [...LANGS], chatsToday: Number(m.chatsToday ?? 0), livechatGroup: m.livechat_group_id, handoffGroup: m.handoff_group_id,
+      merchants: merchants.map((m) => ({ code: m.code, name: m.name, language: m.default_language, tone: m.tone, status: m.status === 'active' ? 'active' : 'archived', entries: Number(m.entries), country: m.country ? String(m.country) : null, languages: parseLangs(m.languages) ?? [...LANGS], chatsToday: Number(m.chatsToday ?? 0), livechatGroup: m.livechat_group_id, handoffGroup: m.handoff_group_id,
         logins: users.filter((u) => u.merchant === m.code).map((u) => u.username),
         link: { hasKey: keyInfo.has(m.code), lastUsedAt: keyInfo.get(m.code)?.last ?? null } })),
       users: users.map((u) => ({ username: u.username, role: u.role, merchant: u.merchant })),
@@ -67,7 +67,7 @@ export function peopleRoutes(app: FastifyInstance, ctx: PeopleCtx) {
     try {
       await pool.query('INSERT INTO merchants(code, name, default_language, livechat_group_id, handoff_group_id, bot_mode, listening_since) VALUES(?,?,?,?,?,\'listening\',NOW())', [code, name, language, group(b.livechatGroup), group(b.handoffGroup)]);   // a new merchant starts by listening: the bot is silent and learns until an admin starts it
     } catch (e) {
-      if ((e as { code?: string }).code === 'ER_DUP_ENTRY') return fail(reply, 409, `A merchant with the code ${code} already exists.`);
+      if ((e as { code?: string }).code === 'ER_DUP_ENTRY') return fail(reply, 409, `A merchant with the code ${code} already exists (it may be archived: restore it from Merchants & logins).`);
       throw e;
     }
     try {
@@ -102,6 +102,26 @@ export function peopleRoutes(app: FastifyInstance, ctx: PeopleCtx) {
     await recordVersion(pool, { kind: 'merchant', code }, req.user!.username, `Added merchant ${name} (${code})` + (copied ? ` with ${copied} default entries (drafts)` : ''), merchantSlice(await readSnapshot(pool), code));
     await ctx.reloadBot();
     return { code, name, defaultEntries: copied };
+  });
+
+  /** Archives a merchant: it leaves the lists and the dropdown, its bot key and its staff logins stop working. Nothing is erased, and Restore brings it back. */
+  app.post<{ Params: { code: string }; Body: { confirm?: string } }>(`${A}/merchants/:code/archive`, async (req, reply) => {
+    if (!adminOnly(req, reply)) return;
+    const code = String(req.params.code ?? '').trim().toUpperCase();
+    const [m] = await q(pool, "SELECT id FROM merchants WHERE code = ? AND status = 'active'", [code]); if (!m) return fail(reply, 404, 'There is no active merchant ' + code + '.');
+    if (String(req.body?.confirm ?? '').trim().toUpperCase() !== code) return fail(reply, 400, 'Type the merchant code ' + code + ' to confirm.');
+    if (Number((await q(pool, "SELECT COUNT(*) AS n FROM merchants WHERE status = 'active'"))[0].n) <= 1) return fail(reply, 400, 'The last merchant cannot be archived.');
+    await pool.query("UPDATE merchants SET status = 'archived' WHERE id = ?", [m.id]);
+    await ctx.reloadBot();
+    return { archived: code };
+  });
+  app.post<{ Params: { code: string } }>(`${A}/merchants/:code/restore`, async (req, reply) => {
+    if (!adminOnly(req, reply)) return;
+    const code = String(req.params.code ?? '').trim().toUpperCase();
+    const r = (await pool.query<ResultSetHeader>("UPDATE merchants SET status = 'active' WHERE code = ? AND status <> 'active'", [code]))[0];
+    if (!r.affectedRows) return fail(reply, 404, 'There is no archived merchant ' + code + '.');
+    await ctx.reloadBot();
+    return { restored: code };
   });
 
   app.post<{ Body: { username: string; password: string; role: 'admin' | 'staff'; merchant?: string } }>(`${A}/users`, async (req, reply) => {

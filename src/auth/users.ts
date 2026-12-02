@@ -8,12 +8,12 @@ const DUMMY = hashPassword('not-a-real-password');
 
 export async function checkLogin(pool: Pool, username: string, password: string): Promise<SessionUser | null> {
   const [rows] = await pool.query<RowDataPacket[]>(
-    `SELECT u.username, u.password_hash, u.role, m.code AS merchant FROM admin_users u LEFT JOIN merchants m ON m.id = u.merchant_id WHERE u.username = ?`,
+    `SELECT u.username, u.password_hash, u.role, m.code AS merchant, m.status AS mstatus FROM admin_users u LEFT JOIN merchants m ON m.id = u.merchant_id WHERE u.username = ?`,
     [username.trim().toLowerCase()]);
   const u = rows[0];
   const ok = verifyPassword(password, u ? u.password_hash : DUMMY);
   if (!u || !ok) return null;
-  if (u.role === 'staff' && !u.merchant) return null;
+  if (u.role === 'staff' && (!u.merchant || (u.mstatus && u.mstatus !== 'active'))) return null;      // the login of an archived merchant does not work
   return { username: u.username, role: u.role, merchant: u.role === 'staff' ? u.merchant : null };
 }
 

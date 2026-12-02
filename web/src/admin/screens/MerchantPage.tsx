@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../lib/api';
 import { usePanel } from '../store';
-import { Pill } from '../ui';
+import { Modal, Pill } from '../ui';
 import { useT } from '../i18n';
 
 interface KeyRow { id: number; prefix: string; createdBy: string | null; createdAt: string; lastUsedAt: string | null }
@@ -38,7 +38,7 @@ const LANG: Record<string, string> = { en: 'English', ms: 'Malay', zh: 'Chinese'
 export default function MerchantPage() {
   const p = usePanel(); const nav = useNavigate(); const { t: T, lang } = useT(); const zh = lang === 'zh'; const { code = '' } = useParams();
   const [c, setC] = useState<Conn | null>(null); const [err, setErr] = useState('');
-  const [tab, setTab] = useState<'conn' | 'ai' | 'logins'>('conn');
+  const [tab, setTab] = useState<'conn' | 'ai' | 'logins'>('conn'); const [arch, setArch] = useState<string | null>(null);        // the Archive window: the code typed so far
   const [fresh, setFresh] = useState<string | null>(null);        // a key just made: shown once
   const [test, setTest] = useState<LinkTest | null>(null); const [busy, setBusy] = useState('');
   const load = useCallback(async () => {
@@ -66,6 +66,10 @@ export default function MerchantPage() {
   });
   const runTest = () => run('test', async () => setTest(await api<LinkTest>(`/api/admin/merchants/${m.code}/test-link`, { question: 'Can you help?' })));
 
+  const archive = () => run('archive', async () => {
+    await api(`/api/admin/merchants/${encodeURIComponent(m.code)}/archive`, { confirm: arch });
+    setArch(null); await p.reloadAll(); p.toast(T('Archived {n}. Nothing was erased: you can restore it in Merchants & logins.', { n: m.name })); nav('/admin/users');
+  });
   const aiOwn = Object.values(c.ai).some((r) => r.using === 'merchant'), aiShared = Object.values(c.ai).some((r) => r.using === 'shared');
   return (
     <>
@@ -126,6 +130,14 @@ export default function MerchantPage() {
       </>}
       {tab === 'logins' && <div className="card"><div className="head"><div><h2>{T('Logins')}</h2><div className="sub">{T('Staff can only see their own merchant.')}</div></div><button className="btn" type="button" onClick={() => nav('/admin/users')}>{T('Manage logins')} →</button></div>
         {m.logins.length ? <ul className="plain">{m.logins.map((l) => <li key={l}><b>{l}</b></li>)}</ul> : <div className="sub">{T('No staff login yet')}</div>}</div>}
+      <div className="card dangerzone"><div className="mrow sp2"><div><b>{T('Archive this merchant')}</b><div className="sub">{T('It leaves the lists, and its bot key and staff logins stop working. Nothing is erased: you can restore it later.')}</div></div>
+        <button className="btn danger" type="button" onClick={() => setArch('')}>{T('Archive merchant')}</button></div></div>
+      {arch !== null && <Modal small label={T('Archive merchant')} onClose={() => setArch(null)}>
+        <h2>{T('Archive {n}?', { n: m.name })}</h2>
+        <p>{T('Customers of this merchant get no answers from the bot, and its staff cannot sign in. The answers, chats and settings stay saved. LiveChat is not changed: remove or switch off the merchant there yourself.')}</p>
+        <label className="fld"><span>{T('Type the merchant code {c} to confirm', { c: m.code })}</span><input autoFocus value={arch} onChange={(e) => setArch(e.target.value)} aria-label={T('Merchant code')} /></label>
+        <div className="head" style={{ marginTop: 12 }}><button className="btn" type="button" onClick={() => setArch(null)}>{T('Cancel')}</button>
+          <button className="btn danger" type="button" disabled={arch.trim().toUpperCase() !== m.code || busy === 'archive'} onClick={archive}>{T(busy === 'archive' ? 'Archiving…' : 'Archive merchant')}</button></div></Modal>}
     </>
   );
 }

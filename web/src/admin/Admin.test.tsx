@@ -53,7 +53,8 @@ const BILL = () => ({ from: '2026-11-01', to: '2026-11-12', markupPct: 20,
   byKind: [{ kind: 'pick', calls: 120, totalTokens: 960000, cost: 0.12 }], unpricedModels: [{ provider: 'openai', model: 'gpt-new', calls: 3, tokens: 1100 }],
   prices: [{ provider: 'anthropic', model: 'claude-haiku-5-5', inputPerMTok: 0.1, outputPerMTok: 0.5, updatedBy: 'system', updatedAt: '2026-11-01T00:00:00Z' }] });
 let peopleBig = false;                                                                               // many merchants and logins, for the search and the role filter
-const BIG_PEOPLE = { merchants: ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'].map((n, i) => ({ code: 'M' + i, name: n, tone: 'friendly', entries: 5 + i, logins: [n.toLowerCase()], link: i ? { hasKey: true, lastUsedAt: null } : { hasKey: false, lastUsedAt: null } })), users: [{ username: 'admin', role: 'admin', merchant: null }, { username: 'boss', role: 'admin', merchant: null }, ...['alpha', 'bravo', 'charlie'].map((u, i) => ({ username: u, role: 'staff', merchant: 'M' + i }))] };
+let archivedEcho = false;                                // one merchant of the big list is archived
+const bigPeople = () => ({ merchants: ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'].map((n, i) => ({ code: 'M' + i, name: n, status: archivedEcho && n === 'Echo' ? 'archived' : 'active', tone: 'friendly', entries: 5 + i, logins: [n.toLowerCase()], link: i ? { hasKey: true, lastUsedAt: null } : { hasKey: false, lastUsedAt: null } })), users: [{ username: 'admin', role: 'admin', merchant: null }, { username: 'boss', role: 'admin', merchant: null }, ...['alpha', 'bravo', 'charlie'].map((u, i) => ({ username: u, role: 'staff', merchant: 'M' + i }))] });
 let lcRefuse = false;                                                                                // the LiveChat stand-in refuses a file
 let lcLines: { from: string; sender: string; text: string }[] = [];
 const lcReply = (init?: RequestInit) => {                                                          // a stand-in for the LiveChat test route
@@ -69,7 +70,7 @@ const open = (role: 'admin' | 'staff', route = '/admin/kw', translate = true) =>
     : /\/merchants\/[^/]+\/livechat/.test(url) ? { configured: true, baseUrl: 'http://lc.test', email: 'a@b.test', handoffAfterReplies: 4, syncedAt: '2026-11-12T08:00:00Z', error: null }
     : url.startsWith('/api/admin/unmatched/resolve') ? { ok: true, changed: 1 }
     : url.startsWith('/api/admin/unmatched') ? UNMATCHED
-    : url.startsWith('/api/admin/people') ? (peopleBig ? BIG_PEOPLE : { merchants: [{ code: 'A', name: 'LuckyPay', tone: 'friendly', entries: 11, logins: ['luckypay'], link: { hasKey: false, lastUsedAt: null } }], users: [{ username: 'u', role: 'admin', merchant: null }, { username: 'amy', role: 'staff', merchant: 'B' }] })
+    : url.startsWith('/api/admin/people') ? (peopleBig ? bigPeople() : { merchants: [{ code: 'A', name: 'LuckyPay', tone: 'friendly', entries: 11, logins: ['luckypay'], link: { hasKey: false, lastUsedAt: null } }], users: [{ username: 'u', role: 'admin', merchant: null }, { username: 'amy', role: 'staff', merchant: 'B' }] })
     : url.startsWith('/api/admin/learning/choices/resolve') ? { changed: 1 }
     : url.startsWith('/api/admin/learning/choices') ? CHOICES
     : url === '/api/admin/learning/draft-answer' ? { answer: 'Deposits are usually credited within 5 minutes.' }
@@ -85,7 +86,7 @@ const open = (role: 'admin' | 'staff', route = '/admin/kw', translate = true) =>
   return render(<MemoryRouter initialEntries={[route]}><Routes><Route path="/admin/*" element={<Admin />} /></Routes></MemoryRouter>);
 };
 
-beforeEach(() => { defA = undefined; autoTr = false; botMode = 'answering'; localStorage.clear(); localStorage.setItem('topicsView', 'list'); localStorage.setItem('kbView', 'list'); withKb = false; setupDone = false; lcLines = []; lcRefuse = false; peopleBig = false; });
+beforeEach(() => { archivedEcho = false; defA = undefined; autoTr = false; botMode = 'answering'; localStorage.clear(); localStorage.setItem('topicsView', 'list'); localStorage.setItem('kbView', 'list'); withKb = false; setupDone = false; lcLines = []; lcRefuse = false; peopleBig = false; });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe('Control panel', () => {
@@ -429,6 +430,24 @@ describe('Control panel', () => {
       const p2 = ((await screen.findAllByLabelText('Language')) as HTMLSelectElement[]).find((x) => [...x.options].some((o) => o.textContent === 'All languages'))!;
       expect([...p2.options].map((o) => o.textContent).slice(0, 5)).toEqual(['All languages', 'Vietnamese', 'English', 'Thai', 'Filipino']);   // the main language first
     } finally { langsA = null; defA = undefined; }
+  });
+  it('an archived merchant is not in the lists, shows under Archived, and Restore brings it back', async () => {
+    peopleBig = true; archivedEcho = true; open('admin', '/admin/users');
+    expect(await screen.findByRole('heading', { name: /Merchants\s*5/ })).toBeTruthy();                       // Echo is not counted
+    expect(screen.queryByText('Echo')).toBeNull();
+    const tabs = screen.getByRole('group', { name: 'Show merchants' });
+    await userEvent.click(within(tabs).getByRole('button', { name: /Archived 1/ }));
+    expect(screen.getByText('Echo')).toBeTruthy(); expect(screen.getByRole('button', { name: 'Restore' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    expect(await screen.findByText(/Restored Echo/)).toBeTruthy();
+  });
+  it('the Archive button on the merchant page asks to type the merchant code first', async () => {
+    open('admin', '/admin/merchants/A');
+    await userEvent.click(await screen.findByRole('button', { name: 'Archive merchant' }));
+    const go = within(await screen.findByRole('dialog', { name: 'Archive merchant' })).getByRole('button', { name: 'Archive merchant' }) as HTMLButtonElement;
+    expect(go.disabled).toBe(true);
+    await userEvent.type(screen.getByLabelText('Merchant code'), 'a');
+    expect(go.disabled).toBe(false);                                                                          // the code, any letter case
   });
   it('Add merchant: the default entries are on by default, and can be switched off', async () => {
     open('admin', '/admin/users');
