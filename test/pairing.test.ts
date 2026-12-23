@@ -39,6 +39,11 @@ describe('reading customer sentences (no database)', () => {
     expect(bestPair('deposit how long ah', [a, b], () => [])?.name).toBe('Deposit time');
     expect(bestPair('how to deposit', [a, b], () => [])?.name).toBe('How to deposit');
     expect(bestPair('hello', [a, b], () => [])).toBeNull();
+    // where a sub keyword stands: "<how to" must be before the main keyword, ">how" after it
+    const pre: Pair = { id: 5, keyword: 'deposit', name: 'Steps', words: ['<how to'], answer: null }, post: Pair = { id: 6, keyword: 'deposit', name: 'Mine', words: ['>how'], answer: null };
+    expect(fits('how to deposit', pre, [])).toBe(true); expect(fits('my deposit how for now', pre, [])).toBe(false);
+    expect(fits('my deposit how for now', post, [])).toBe(true); expect(fits('how to deposit', post, [])).toBe(false);
+    expect(fits('depo how to', { ...pre, words: ['<how to'] }, ['depo'])).toBe(false); expect(fits('how to depo', pre, ['depo'])).toBe(true);
     // two questions in one message: one pair for each main keyword, in the order written
     const chk: Pair = { id: 3, keyword: 'check', name: 'Check', words: [], answer: 'C' }, dep: Pair = { id: 4, keyword: 'deposit', name: 'Dep', words: [], answer: 'D' };
     expect(matchAll('help me check the turnover, I need depo 200 also', [dep, chk], (k) => (k === 'deposit' ? ['depo'] : [])).map((x) => x.name)).toEqual(['Check', 'Dep']);

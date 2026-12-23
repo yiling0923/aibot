@@ -17,7 +17,8 @@ let seq = 0;
 const newKey = () => 'p' + ++seq;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** A pair has no title to type: its name is made from its words ("Deposit how"). */
-const nameOf = (x: Pick<Pair, 'keyword' | 'words'>) => cap([x.keyword, ...x.words].join(' ').replace(/\[|\]/g, ''));
+const wordOf = (w: string) => ({ text: w.replace(/^[<>]/, ''), pos: w[0] === '<' ? 'before' : w[0] === '>' ? 'after' : 'any' });
+const nameOf = (x: Pick<Pair, 'keyword' | 'words'>) => cap([...x.words.filter((w) => w[0] === '<'), x.keyword, ...x.words.filter((w) => w[0] !== '<')].map((w) => w.replace(/^[<>]/, '')).join(' ').replace(/\[|\]/g, ''));
 const fromServer = (p: Page['pairs'][number]): Pair => ({ id: p.id, key: newKey(), keyword: p.keyword, name: p.name, words: p.words, answer: p.answer ?? '', sentences: p.sentences ?? [] });
 const escRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** A sentence with the main keyword (and its spellings) in bold blue. */
@@ -77,8 +78,14 @@ export default function Pairing() {
   const newPair = (text: string) => edit((l) => [...l, { key: newKey(), keyword: sel, name: '', words: [], answer: '', sentences: [text] }]);
   const addSub = (key: string) => {
     const w = subText.trim().toLowerCase(); setSubKey(''); setSubText(''); if (!w) return;
-    edit((l) => l.map((x) => (x.key === key && !x.words.includes(w) && ![x.keyword].includes(w) ? { ...x, words: [...x.words, w] } : x)));
+    edit((l) => l.map((x) => (x.key === key && !x.words.some((z) => wordOf(z).text === w) && x.keyword !== w ? { ...x, words: [...x.words, w] } : x)));
   };
+  const setPos = (key: string, w: string, pos: string) => edit((l) => l.map((y) => (y.key === key ? { ...y, words: y.words.map((z) => (z === w ? (pos === 'before' ? '<' : pos === 'after' ? '>' : '') + wordOf(z).text : z)) } : y)));
+  const subChip = (x: Pair, w: string) => { const { text, pos } = wordOf(w); return (
+    <span key={w} className="plus-w"><span className="plus">+</span><span className="chip">
+      <select className="posel" aria-label={t('Where is {w}', { w: text })} title={t('Where this word must be, compared with the main keyword')} value={pos} onChange={(e) => setPos(x.key, w, e.target.value)}>
+        <option value="any">{t('any')}</option><option value="before">{t('before')}</option><option value="after">{t('after')}</option></select>
+      {text}<button type="button" className="x" aria-label={t('Remove {w}', { w: text })} onClick={() => edit((l) => l.map((y) => (y.key === x.key ? { ...y, words: y.words.filter((z) => z !== w) } : y)))}>×</button></span></span>); };
   const dragSentence = (e: React.DragEvent, text: string) => { e.dataTransfer.setData('text/plain', text); e.dataTransfer.effectAllowed = 'copy'; setDragging(true); };
   const drop = (e: React.DragEvent, key: string | 'new') => {
     e.preventDefault(); setOver(''); setDragging(false); const w = e.dataTransfer.getData('text/plain'); if (!w) return;
@@ -190,8 +197,9 @@ export default function Pairing() {
                   <div className="pbody">
                     <div><div className="elabel">{t('Customer says')}</div>
                       <div className="in2">
+                        {x.words.filter((w) => w[0] === '<').map((w) => subChip(x, w))}
                         <span className="chip kwmain">{x.keyword} 🔒</span>
-                        {x.words.map((w) => <span key={w} className="plus-w"><span className="plus">+</span><span className="chip">{w}<button type="button" className="x" aria-label={t('Remove {w}', { w })} onClick={() => edit((l) => l.map((y) => (y.key === x.key ? { ...y, words: y.words.filter((z) => z !== w) } : y)))}>×</button></span></span>)}
+                        {x.words.filter((w) => w[0] !== '<').map((w) => subChip(x, w))}
                         {subKey === x.key
                           ? <input className="subin" autoFocus aria-label={t('Sub keyword')} placeholder={t('type a word')} value={subText} onChange={(e) => setSubText(e.target.value)} onBlur={() => addSub(x.key)} onKeyDown={(e) => { if (e.key === 'Enter') addSub(x.key); if (e.key === 'Escape') { setSubKey(''); setSubText(''); } }} />
                           : <button type="button" className="slot" onClick={() => { setSubKey(x.key); setSubText(''); }}>{t('+ Sub keyword')}</button>}
@@ -223,7 +231,7 @@ export default function Pairing() {
                 <div className="tryhit" key={i + d.name}>
                   <span className={'tdot ' + (d.answer ? 'ok' : 'warn')} />
                   <span className="tlabel">{t('Pair that fits')}</span>
-                  <b>{d.name}</b><span className="tkw">{[d.keyword, ...d.words].join(' + ')}</span>{d.answer ? null : <span className="tnote">{t('no answer written yet')}</span>}
+                  <b>{d.name}</b><span className="tkw">{[d.keyword, ...d.words.map((w) => w.replace(/^[<>]/, ''))].join(' + ')}</span>{d.answer ? null : <span className="tnote">{t('no answer written yet')}</span>}
                   {hit.live?.name !== hit.draft?.name && d === (hit.drafts?.[0] ?? hit.draft) ? <span className="tnote">{hit.live ? t('Live right now: {n}', { n: hit.live.name }) : t('Not live yet')}</span> : null}
                 </div>))}
               {!(hit.drafts?.length || hit.draft) ? <div className="tryhit"><span className="sub">{t('No pair fits this sentence.')}</span></div> : null}

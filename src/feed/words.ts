@@ -49,11 +49,19 @@ export function subWords(sentences: string[], main: string, spellings: string[],
 
 export interface Pair { id: number; keyword: string; name: string; words: string[]; answer: string | null; sentences?: string[] }
 
-/** Does the sentence fit the pair? The main keyword (or one of its spellings) and every word of the pair must be in it. */
+/** A sub keyword may say where it must stand: "<how to" is before the main keyword, ">how" after it, plain "how" anywhere. */
+export function splitWord(w: string): { text: string; pos: 'before' | 'after' | 'any' } {
+  const c = w[0]; return c === '<' || c === '>' ? { text: w.slice(1).trim(), pos: c === '<' ? 'before' : 'after' } : { text: w, pos: 'any' };
+}
+export const joinWord = (text: string, pos: 'before' | 'after' | 'any') => (pos === 'before' ? '<' : pos === 'after' ? '>' : '') + text;
+const startsOf = (t: string[], p: string[]): number[] => { const r: number[] = []; for (let i = 0; i + p.length <= t.length; i++) if (p.every((x, j) => t[i + j] === x)) r.push(i); return r; };
+
+/** Does the sentence fit the pair? The main keyword (or one of its spellings) and every word of the pair must be in it, each word on the side it asks for. */
 export function fits(sentence: string, pair: Pair, spellings: string[]): boolean {
-  const t = phraseOf(tokens(sentence));
-  const main = [pair.keyword, ...spellings].some((k) => { const p = tokens(k); return p.length > 0 && t.includes(phraseOf(p)); });
-  return main && pair.words.every((w) => { const p = tokens(w); return p.length > 0 && t.includes(phraseOf(p)); });
+  const t = tokens(sentence);
+  const mains = [pair.keyword, ...spellings].flatMap((k) => { const p = tokens(k); return p.length ? startsOf(t, p).map((i) => ({ from: i, to: i + p.length })) : []; });
+  const ws = pair.words.map((w) => { const { text, pos } = splitWord(w), p = tokens(text); return { p, pos, at: p.length ? startsOf(t, p) : [] }; });
+  return mains.some((m) => ws.every((w) => w.p.length > 0 && w.at.some((i) => (w.pos === 'before' ? i + w.p.length <= m.from : w.pos === 'after' ? i >= m.to : true))));
 }
 
 /** The pair that fits best: the one with the most keywords wins; on a tie the earlier one in the list. */

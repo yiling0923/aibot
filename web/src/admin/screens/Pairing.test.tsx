@@ -54,13 +54,15 @@ describe('Keyword pairing page', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Sub keyword' }));
     const input = screen.getByLabelText('Sub keyword'); fireEvent.change(input, { target: { value: 'How' } }); fireEvent.keyDown(input, { key: 'Enter' });
     expect(card.textContent).toContain('how');
+    fireEvent.change(screen.getByLabelText('Where is how'), { target: { value: 'before' } });                      // the sub keyword must stand before the main keyword
+    await waitFor(() => expect(card.textContent).toMatch(/how.*deposit/i));
     fireEvent.drop(screen.getByText(/New pair: drop a sentence here/).closest('.newp')!, dt('how to deposit 100 sgd?'));     // the same sentence in a second pair
     expect((await screen.findAllByTestId('pair')).length).toBe(2);
     fireEvent.click(screen.getAllByRole('button', { name: 'Remove sentence' })[0]);
     expect(screen.getAllByTestId('sentence').length).toBe(2);                                                     // still in the other pair
     await waitFor(() => expect(calls.some((c) => c.path === '/api/admin/pairing/pairs')).toBe(true), { timeout: 2000 });
     const saved = calls.filter((c) => c.path === '/api/admin/pairing/pairs').pop()!.body as { pairs: { keyword: string; words: string[]; sentences: string[] }[] };
-    expect(saved.pairs[0]).toMatchObject({ keyword: 'deposit', words: ['how'], sentences: [] }); expect(saved.pairs[1]).toMatchObject({ words: [], sentences: ['how to deposit 100 sgd?'] });
+    expect(saved.pairs[0]).toMatchObject({ keyword: 'deposit', words: ['<how'], sentences: [] }); expect(saved.pairs[1]).toMatchObject({ words: [], sentences: ['how to deposit 100 sgd?'] });
   });
 
   it('Save makes the pairs live; staff then see it live', async () => {
