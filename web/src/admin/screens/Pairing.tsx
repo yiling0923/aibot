@@ -218,11 +218,17 @@ export default function Pairing() {
           <div className="pcard ptry"><h3>{t('Try a sentence')}</h3>
             <div className="ptryrow"><input aria-label={t('Try a sentence')} placeholder={t('For example: depo how long')} value={test} onChange={(e) => setTest(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void tryIt(); }} />
               <button className="btn sm" type="button" onClick={tryIt}>{t('Check')}</button></div>
-            {hit ? <div className="sub" role="status">{hit.draft ? <>{t('Pair that fits')}: <b>{hit.draft.name}</b> ({[hit.draft.keyword, ...hit.draft.words].join(' + ')}){hit.draft.answer ? '' : ' · ' + t('no answer written yet')}</> : t('No pair fits this sentence.')}
-              {hit.draft?.name !== hit.live?.name ? ' · ' + (hit.live ? t('Live right now: {n}', { n: hit.live.name }) : t('Not live yet')) : ''}</div> : null}
+            {hit ? <div className="tryhit" role="status">
+              <span className={'tdot ' + (hit.draft?.answer ? 'ok' : 'warn')} />
+              <span className="tlabel">{t('Pair that fits')}</span>
+              {hit.draft ? <><b>{hit.draft.name}</b><span className="tkw">{[hit.draft.keyword, ...hit.draft.words].join(' + ')}</span>{hit.draft.answer ? null : <span className="tnote">{t('no answer written yet')}</span>}</> : <span className="sub">{t('No pair fits this sentence.')}</span>}
+              {hit.draft?.name !== hit.live?.name ? <span className="tnote">{hit.live ? t('Live right now: {n}', { n: hit.live.name }) : t('Not live yet')}</span> : null}
+            </div> : null}
             {said ? (said.decision === 'silent'
               ? <div className="silent" role="status"><b>{t('The bot stayed silent.')}</b> {t('This merchant is only listening. Turn on answering above.')}</div>
-              : <div className="botsay" role="status"><span className="elabel">{t('What the bot answers a customer')}</span><div className="bubblei">{said.answer}</div></div>) : null}
+              : <div className="tchat" role="status"><span className="elabel">{t('What the bot answers a customer')}</span>
+                  <div className="trow me"><div className="tb me">{test}</div></div>
+                  <div className="trow"><span className="tav">Bot</span><div className="tb bot">{said.answer}</div></div></div>) : null}
           </div>
         </>
       )}
