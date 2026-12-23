@@ -104,3 +104,13 @@
 .pairing .pbody{align-items:start}.pairing .pbody .arr{align-self:center;padding-top:18px}
 .pairing .pbody .in2{min-height:34px}
 .pairing .pside .chips{max-height:330px;overflow-y:auto;padding-right:2px}
+/* lighter answer box, and no title row: the dot and the buttons sit on one slim line */
+.pairing .ans.has{background:#eaf2ff;border-color:#9fbdf0;color:var(--pfg);caret-color:var(--pb);border-radius:14px 14px 4px 14px}
+.pairing .ans.has:focus{border-color:var(--pb);box-shadow:0 0 0 3px rgba(31,111,224,.16)}
+.pairing .pc .top{padding:6px 10px;border-bottom:0;min-height:0}
+.pairing .pc .pbody{padding-top:0}
+.pairing .pc{position:relative}
+.pairing .pc .top{position:absolute;top:6px;right:8px;left:0;padding:0;z-index:1;pointer-events:none}
+.pairing .pc .top .tools{pointer-events:auto}
+.pairing .pc .top .dotp{position:absolute;left:14px;top:9px}
+.pairing .pc .pbody{padding:12px 12px 12px 32px}

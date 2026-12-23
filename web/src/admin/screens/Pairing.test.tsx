@@ -44,7 +44,7 @@ describe('Keyword pairing page', () => {
     fireEvent.drop(screen.getByText(/New pair: drop a word here/).closest('.newp')!, dt('how'));
     const card = (await screen.findByTestId('pair'));
     expect(card.textContent).toContain('deposit'); expect(card.textContent).toContain('how');
-    expect((screen.getByLabelText('Pair name') as HTMLInputElement).value).toBe('Deposit how');
+    expect(screen.getByLabelText('Answer for Deposit how')).toBeTruthy();
     fireEvent.drop(card, dt('[amount]'));
     expect(card.textContent).toContain('[amount]');
     fireEvent.click(screen.getByRole('button', { name: 'Remove [amount]' }));

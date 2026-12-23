@@ -16,6 +16,8 @@ interface Match { name: string; words: string[]; keyword: string; answer: string
 let seq = 0;
 const newKey = () => 'p' + ++seq;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** A pair has no title to type: its name is made from its words ("Deposit how"). */
+const nameOf = (x: Pick<Pair, 'keyword' | 'words'>) => cap([x.keyword, ...x.words].join(' ').replace(/\[|\]/g, ''));
 const isNum = (w: string) => /^\[(amount|number|phone|email)\]$/.test(w);
 const fromServer = (p: Page['pairs'][number]): Pair => ({ id: p.id, key: newKey(), keyword: p.keyword, name: p.name, words: p.words, answer: p.answer ?? '' });
 const ago = (iso: string | null, t: (s: string, v?: Record<string, string | number>) => string) => {
@@ -48,7 +50,7 @@ export default function Pairing() {
   };
   const save = async (list: Pair[]) => {
     try {
-      const r = await api<{ pairs: Page['pairs']; coverage: Page['coverage']; changed: boolean }>('/api/admin/pairing/pairs', { merchant, pairs: list.map((x) => ({ keyword: x.keyword, name: x.name, words: x.words, answer: x.answer })) });
+      const r = await api<{ pairs: Page['pairs']; coverage: Page['coverage']; changed: boolean }>('/api/admin/pairing/pairs', { merchant, pairs: list.map((x) => ({ keyword: x.keyword, name: nameOf(x), words: x.words, answer: x.answer })) });
       setCov(r.coverage); setChanged(r.changed);
     } catch (e) { p.toast((e as Error).message); }
   };
@@ -146,8 +148,7 @@ export default function Pairing() {
                 <div className={'pc' + (over === x.key ? ' hot' : '')} key={x.key} onDragOver={(e) => dragOver(e, x.key)} onDragLeave={() => setOver('')} onDrop={(e) => drop(e, x.key)} data-testid="pair">
                   <div className="top">
                     <span className={'dotp ' + (x.answer.trim() ? 'ok' : 'warn')} title={x.answer.trim() ? t('Has an answer') : t('Needs an answer')} />
-                    <input className="pname" aria-label={t('Pair name')} value={x.name} onChange={(e) => edit((l) => l.map((y) => (y.key === x.key ? { ...y, name: e.target.value } : y)))} />
-                    <span className="tools">
+                    <span className="tools" style={{ marginLeft: 'auto' }}>
                       <button type="button" className="ico" title={t('Copy')} aria-label={t('Copy pair')} onClick={() => edit((l) => { const i = l.findIndex((y) => y.key === x.key); return [...l.slice(0, i + 1), { ...x, id: undefined, key: newKey(), name: x.name + ' 2' }, ...l.slice(i + 1)]; })}>⧉</button>
                       <button type="button" className="ico" title={t('Delete')} aria-label={t('Delete pair')} onClick={() => edit((l) => l.filter((y) => y.key !== x.key))}>🗑</button></span>
                   </div>
@@ -160,13 +161,13 @@ export default function Pairing() {
                       </div></div>
                     <div className="arr">➜</div>
                     <div><div className="elabel">{t('Bot answers')}</div>
-                      <textarea className={'ans' + (x.answer ? ' has' : '')} aria-label={t('Answer for {n}', { n: x.name })} placeholder={t('Write the answer')} value={x.answer} rows={3} onChange={(e) => edit((l) => l.map((y) => (y.key === x.key ? { ...y, answer: e.target.value } : y)))} /></div>
+                      <textarea className={'ans' + (x.answer ? ' has' : '')} aria-label={t('Answer for {n}', { n: nameOf(x) })} placeholder={t('Write the answer')} value={x.answer} rows={3} onChange={(e) => edit((l) => l.map((y) => (y.key === x.key ? { ...y, answer: e.target.value } : y)))} /></div>
                   </div>
                 </div>
               ))}
               <div className={'newp' + (over === 'new' ? ' hot' : '')} onDragOver={(e) => dragOver(e, 'new')} onDragLeave={() => setOver('')} onDrop={(e) => drop(e, 'new')}>
                 {t('＋ New pair: drop a word here')}<div className="sub">{t('“{k}” is added for you', { k: sel })}</div></div>
-              <div className="sub">{t('Rows line up by themselves. Drag a word onto a pair, press × to take it out, rename a pair by typing its name.')}</div>
+              <div className="sub">{t('Drag a word onto a pair, or press × to take it out. A green dot means the pair has an answer.')}</div>
             </div>
           </div>
 
