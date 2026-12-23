@@ -138,3 +138,12 @@
 .pairing .pbody>div:last-child{display:flex;flex-direction:column}
 .pairing .pbody>div:last-child .ans{flex:1;min-height:64px;resize:none}
 .pairing .pbody .arr{align-self:center;padding-top:0}
+
+/* smaller sentence list */
+.pairing .srow2{font-size:12px;padding:5px 8px;gap:6px;border-radius:8px;line-height:1.35}
+.pairing .srow2 .grip{font-size:11px}
+.pairing .slist{gap:4px;max-height:400px}
+.pairing .ssearch{font-size:12px;padding:5px 9px;margin:6px 0}
+.pairing .sfoot{font-size:11.5px;margin-top:6px}
+.pairing .pside .pcard h3{font-size:14px}
+.pairing .sent2{font-size:12px;padding:4px 8px}

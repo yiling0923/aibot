@@ -141,3 +141,8 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;box
 .pairing .phead2 .sub{margin-top:4px}
 .pairing .ptabs{margin-top:10px}
 .pagetitle{margin-top:4px}
+
+/* menu fixed on the screen: it does not move when the page scrolls */
+.side{position:fixed;top:0;left:0;bottom:0;width:208px;height:100vh;z-index:20}
+.shell.folded .side{width:60px}
+.shell>.side~*{grid-column:2}
