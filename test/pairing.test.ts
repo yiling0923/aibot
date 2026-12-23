@@ -151,4 +151,12 @@ describe.skipIf(!reachable)('keyword pairing: sync, pairs, publish, and the bot 
     expect(t.draft.name).toBe('Only sentences');
     await as(staff, 'POST', '/api/admin/pairing/revert', { merchant: 'MERCH_A' });
   });
+  it('a pair with only the main keyword and a dragged sentence (no sub keyword) answers a message that has the keyword, once it is saved; before that the old rules answer', async () => {
+    await as(staff, 'POST', '/api/admin/pairing/pairs', { merchant: 'MERCH_A', pairs: [{ keyword: 'deposit', name: 'Deposit', words: [], sentences: ['and daily deposit in'], answer: 'Only keyword answer.' }] });
+    expect((await ask('help me deposit my daily', 'p-d')).json().answer).not.toBe('Only keyword answer.');          // saved as a draft only: not live yet
+    await as(staff, 'POST', '/api/admin/pairing/publish', { merchant: 'MERCH_A' });
+    const r = (await ask('help me deposit my daily', 'p-e')).json();
+    expect(r.answer).toBe('Only keyword answer.'); expect(r.decision).toBe('answer');
+    await as(staff, 'POST', '/api/admin/pairing/revert', { merchant: 'MERCH_A' });
+  });
 });
