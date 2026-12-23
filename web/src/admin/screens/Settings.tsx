@@ -76,17 +76,7 @@ function Form() {
   const discard = () => { setS(clone(base.current)); if (b) setF({ name: b.name, domain: b.domain, limit: b.monthlyTokenLimit === null ? '' : String(b.monthlyTokenLimit), retention: b.retentionDays ? String(b.retentionDays) : '', currency: b.currency || 'RM', languages: new Set(b.languages) }); p.toast(T('Changes discarded')); };
   const basicsDirty = basicsDirty0();
   function basicsDirty0() { return !!b && (f.name !== b.name || f.domain !== b.domain || f.limit !== (b.monthlyTokenLimit === null ? '' : String(b.monthlyTokenLimit)) || f.retention !== (b.retentionDays ? String(b.retentionDays) : '') || f.currency !== (b.currency || 'RM') || [...f.languages].sort().join() !== [...b.languages].sort().join()); }
-  const [sec, setSec] = useState('');
-  const SECS: Record<string, [string, string][]> = {
-    general: [['basics', 'Basics']],
-    replies: [['match', 'Replies and matching'], ['choices', 'Choices the bot offers'], ['lost', 'When it does not understand'], ['rude', 'Rude or upset customers']],
-    handoff: [['rules', 'Handoff rules'], ['who', 'Who takes over']],
-    ai: [['ai', 'Bot instructions (style rules)']],
-    messages: [['msgs', 'Fixed messages']],
-  };
-  const side = (tabKey: string, body: React.ReactNode) => { const items = SECS[tabKey], on = items.some(([id]) => id === sec) ? sec : items[0][0]; if (items.length < 2) return <div className="rcol">{body}</div>; return (
-    <div className="repl"><nav className="rnav" aria-label={T('Sections')}>{items.map(([id, l]) => <button key={id} type="button" className={on === id ? 'on' : ''} onClick={() => { setSec(id); document.getElementById('rs-' + id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); }}>{T(l)}</button>)}</nav>
-      <div className="rcol">{body}</div></div>); };
+  const side = (_tab: string, body: React.ReactNode) => <div className="rcol">{body}</div>;          // the cards of a tab, one under the other
   const TABS: [string, string][] = [['general', T('General')], ['replies', T('Replies')], ['handoff', T('Handoff')], ['ai', T('AI help')], ['messages', T('Messages')]];
   const cur = TABS.some(([k]) => k === tab) ? tab : 'general';
   return (
