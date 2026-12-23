@@ -76,6 +76,8 @@ function Form() {
   const discard = () => { setS(clone(base.current)); if (b) setF({ name: b.name, domain: b.domain, limit: b.monthlyTokenLimit === null ? '' : String(b.monthlyTokenLimit), retention: b.retentionDays ? String(b.retentionDays) : '', currency: b.currency || 'RM', languages: new Set(b.languages) }); p.toast(T('Changes discarded')); };
   const basicsDirty = basicsDirty0();
   function basicsDirty0() { return !!b && (f.name !== b.name || f.domain !== b.domain || f.limit !== (b.monthlyTokenLimit === null ? '' : String(b.monthlyTokenLimit)) || f.retention !== (b.retentionDays ? String(b.retentionDays) : '') || f.currency !== (b.currency || 'RM') || [...f.languages].sort().join() !== [...b.languages].sort().join()); }
+  const [sec, setSec] = useState('match');
+  const RSEC: [string, string][] = [['match', 'Replies and matching'], ['choices', 'Choices the bot offers'], ['lost', 'When it does not understand'], ['rude', 'Rude or upset customers']];
   const TABS: [string, string][] = [['general', T('General')], ['replies', T('Replies')], ['handoff', T('Handoff')], ['ai', T('AI help')], ['messages', T('Messages')]];
   const cur = TABS.some(([k]) => k === tab) ? tab : 'general';
   return (
@@ -98,23 +100,23 @@ function Form() {
             <div className="sub">{T('The country, the languages and automatic translation are set in Knowledge base → Languages.')} <button className="btn sm" type="button" onClick={() => nav('/admin/kb', { state: { tab: 'languages' } })}>{T('Open Languages')}</button></div></div>
         </div></div>
       </> : <div className="card sub">{T('The basics could not be loaded.')}</div>)}
-      {cur === 'replies' && <>
-      <div className="card"><h3 style={{ margin: 0 }}>{T('Replies and matching')}</h3>
-        <div className="form" style={{ marginTop: 12 }}>
-          <label className="fld"><span>{T('Tone of replies')}</span><select value={s.tone} onChange={(e) => up({ tone: e.target.value as 'friendly' | 'formal' })}><option value="friendly">{T('Friendly')}</option><option value="formal">{T('Formal')}</option></select></label>
-          <div className="full"><div className="fld"><span>{T('Answer when the match is at least {n}', { n: s.answer.toFixed(2) })}</span></div><div className="slider"><span className="sub">{T('looser')}</span><input type="range" min="0.5" max="0.95" step="0.01" value={s.answer} disabled={lock} onChange={(e) => up({ answer: +e.target.value })} /><span className="sub">{T('stricter')}</span></div></div>
-          <div className="full"><div className="fld"><span>{T('Ask with buttons when the match is at least {n}', { n: s.clarify.toFixed(2) })}</span></div><div className="slider"><span className="sub">{T('looser')}</span><input type="range" min="0.2" max="0.7" step="0.01" value={s.clarify} disabled={lock} onChange={(e) => up({ clarify: +e.target.value })} /><span className="sub">{T('stricter')}</span></div></div>
-        </div></div>
-      <div className="card"><h3>{T('Choices the bot offers')}</h3><div className="sub">{T('When the bot is not sure, it offers a few choices. Keep them short so the customer is not lost. "Talk to an agent" is always added and is not counted.')}</div>
-        <div className="form" style={{ marginTop: 8 }}>
-          <label className="fld"><span>{T('Most choices shown at once')} {lock ? T('(admin only)') : ''}</span><select value={s.max_choices} disabled={lock} onChange={(e) => up({ max_choices: +e.target.value })}><option value={1}>1</option><option value={2}>2</option><option value={3}>{T('3 (recommended)')}</option><option value={4}>4</option><option value={5}>5</option></select></label>
-          <div className="full"><SRow title={'Add a line after the choices'} sub={'Such as “If you need other help, you can contact an agent.” Reword it per language under Fixed messages.'} checked={s.more_help_on} onChange={(v) => up({ more_help_on: v })} /></div>
-        </div></div>
-      <div className="card"><h3>{T('When the bot does not understand')}</h3><div className="sub">{T('If a message has no topic or question word the bot knows, it asks the customer to say more (with the topics to choose from). After the number of times below, a person takes over. A message that names a topic this merchant has no answer for goes to a person at once.')}</div>
-        <div className="form" style={{ marginTop: 8 }}><label className="fld"><span>{T('Ask again this many times before a person takes over')} {lock ? T('(admin only)') : ''}</span><select aria-label={T('Ask again this many times')} value={s.reask_times ?? 1} disabled={lock} onChange={(e) => up({ reask_times: +e.target.value })}><option value={0}>{T('0 (hand over at once)')}</option><option value={1}>{T('1 (the usual)')}</option><option value={2}>2</option><option value={3}>3</option></select><span className="lock">{T('The customer can always ask for an agent.')}</span></label></div></div>
-      <div className="card"><h3>{T('Rude or upset customers')}</h3><div className="sub">{T('The bot replies kindly first, asks for the problem and offers an agent. It closes the chat only if the customer keeps being rude.')}</div>
-        <div className="form" style={{ marginTop: 8 }}><label className="fld"><span>{T('Close the chat after this many rude messages')} {lock ? T('(admin only)') : ''}</span><input type="number" min="0" max="10" value={s.abuse_close_after} disabled={lock} onChange={(e) => up({ abuse_close_after: +e.target.value })} /><span className="lock">{T('1 = close at the first rude message, 0 = never close')}</span></label></div></div>
-      </>}
+      {cur === 'replies' && <div className="repl">
+      <nav className="rnav" aria-label={T('Sections')}>{RSEC.map(([id, l]) => <button key={id} type="button" className={sec === id ? 'on' : ''} onClick={() => { setSec(id); document.getElementById('rs-' + id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); }}>{T(l)}</button>)}</nav>
+      <div className="rcol">
+      <div className="card" id="rs-match"><h3>{T('Replies and matching')}</h3><div className="sub">{T('How sure the bot must be before it answers.')}</div>
+        <div className="rf"><span className="rlab">{T('Tone of replies')}</span><Seg label={T('Tone of replies')} value={s.tone} options={[['friendly', T('Friendly')], ['formal', T('Formal')]]} onChange={(v) => up({ tone: v as 'friendly' | 'formal' })} /></div>
+        <div className="rf"><div className="rtop"><span className="rlab">{T('Answer by itself when the match is at least')}</span><span className="rval" aria-live="polite">{s.answer.toFixed(2)}</span></div><div className="slider"><span className="sub">{T('looser')}</span><input type="range" aria-label={T('Answer by itself when the match is at least')} min="0.5" max="0.95" step="0.01" value={s.answer} disabled={lock} onChange={(e) => up({ answer: +e.target.value })} /><span className="sub">{T('stricter')}</span></div></div>
+        <div className="rf"><div className="rtop"><span className="rlab">{T('Ask with buttons when the match is at least')}</span><span className="rval" aria-live="polite">{s.clarify.toFixed(2)}</span></div><div className="slider"><span className="sub">{T('looser')}</span><input type="range" aria-label={T('Ask with buttons when the match is at least')} min="0.2" max="0.7" step="0.01" value={s.clarify} disabled={lock} onChange={(e) => up({ clarify: +e.target.value })} /><span className="sub">{T('stricter')}</span></div></div></div>
+      <div className="card" id="rs-choices"><h3>{T('Choices the bot offers')}</h3><div className="sub">{T('When the bot is not sure, it offers a few choices. Keep them short so the customer is not lost. "Talk to an agent" is always added and is not counted.')}</div>
+        <div className="rrow"><span className="rlab">{T('Most choices shown at once')} {lock ? T('(admin only)') : ''}</span><Seg label={T('Most choices shown at once')} value={String(s.max_choices)} disabled={lock} options={[['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']]} onChange={(v) => up({ max_choices: +v })} /></div>
+        <SRow title={'Add a line after the choices'} sub={'Such as “If you need other help, you can contact an agent.” Reword it per language under Fixed messages.'} checked={s.more_help_on} onChange={(v) => up({ more_help_on: v })} /></div>
+      <div className="card" id="rs-lost"><h3>{T('When the bot does not understand')}</h3><div className="sub">{T('If a message has no topic or question word the bot knows, it asks the customer to say more (with the topics to choose from). After the number of times below, a person takes over. A message that names a topic this merchant has no answer for goes to a person at once.')}</div>
+        <div className="rrow"><span className="rlab">{T('Ask again this many times before a person takes over')} {lock ? T('(admin only)') : ''}</span><Seg label={T('Ask again this many times')} value={String(s.reask_times ?? 1)} disabled={lock} options={[['0', T('0 (hand over at once)')], ['1', T('1 (the usual)')], ['2', '2'], ['3', '3']]} onChange={(v) => up({ reask_times: +v })} /></div>
+        <div className="sub">{T('The customer can always ask for an agent.')}</div></div>
+      <div className="card" id="rs-rude"><h3>{T('Rude or upset customers')}</h3><div className="sub">{T('The bot replies kindly first, asks for the problem and offers an agent. It closes the chat only if the customer keeps being rude.')}</div>
+        <div className="rrow"><span className="rlab">{T('Close the chat after this many rude messages')} {lock ? T('(admin only)') : ''}</span><input className="rnum" type="number" min="0" max="10" value={s.abuse_close_after} disabled={lock} onChange={(e) => up({ abuse_close_after: +e.target.value })} /></div>
+        <div className="sub">{T('1 = close at the first rude message, 0 = never close')}</div></div>
+      </div></div>}
       {cur === 'handoff' && <>
       <div className="card"><h3 style={{ margin: 0 }}>{T('Handoff rules')}</h3>
         <div className="sub" style={{ margin: '2px 0 6px' }}>{T("When the bot hands the chat to a person it sends this merchant's handoff message (see the Messages tab).")}</div>
@@ -151,4 +153,9 @@ function Form() {
         <span className="uact"><button className="btn" type="button" onClick={discard}>{T('Discard')}</button><button className="btn pri" type="button" onClick={() => void saveAll(true)}>{T('Save')}</button></span></div>}
     </>
   );
+}
+
+/** A row of pill buttons: pick one (replaces a drop-down with only a few choices). */
+function Seg({ label, value, options, onChange, disabled }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void; disabled?: boolean }) {
+  return <div className="seg" role="radiogroup" aria-label={label}>{options.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={value === v} className={value === v ? 'on' : ''} disabled={disabled} onClick={() => onChange(v)}>{l}</button>)}</div>;
 }

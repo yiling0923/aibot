@@ -283,9 +283,9 @@ describe('Control panel', () => {
   it('Merchant settings: the number of choices can be set from 1 to 5', async () => {
     open('admin', '/admin/set'); localStorage.setItem('settingsTab', 'replies');
     cleanup(); open('admin', '/admin/set');
-    const sel = await screen.findByLabelText(/Most choices shown at once/) as HTMLSelectElement;
-    expect([...sel.options].map((o) => o.value)).toEqual(['1', '2', '3', '4', '5']);
-    await userEvent.selectOptions(sel, '5'); expect(sel.value).toBe('5');
+    const grp = await screen.findByRole('radiogroup', { name: /Most choices shown at once/ });
+    expect(within(grp).getAllByRole('radio').map((o) => o.textContent)).toEqual(['1', '2', '3', '4', '5']);
+    await userEvent.click(within(grp).getByRole('radio', { name: '5' })); expect(within(grp).getByRole('radio', { name: '5' }).getAttribute('aria-checked')).toBe('true');
     localStorage.removeItem('settingsTab');
   });
   it('Merchant settings: one Save button saves the basics and the settings and goes live at once', async () => {
@@ -749,15 +749,15 @@ describe('Control panel', () => {
   it('Merchant settings: the admin sets how many times the bot asks again, staff can see it but not change it', async () => {
     const { unmount } = open('admin', '/admin/set');
     await userEvent.click(await screen.findByRole('tab', { name: 'Replies' }));
-    const sel = await screen.findByLabelText('Ask again this many times') as HTMLSelectElement;
-    expect(sel.value).toBe('1'); expect([...sel.options].map((o) => o.value)).toEqual(['0', '1', '2', '3']); expect(sel.disabled).toBe(false);
-    await userEvent.selectOptions(sel, '2');
+    const grp = await screen.findByRole('radiogroup', { name: 'Ask again this many times' });
+    expect(within(grp).getAllByRole('radio').length).toBe(4); expect(within(grp).getByRole('radio', { name: '1 (the usual)' }).getAttribute('aria-checked')).toBe('true');
+    await userEvent.click(within(grp).getByRole('radio', { name: '2' }));
     expect(within(await screen.findByRole('region', { name: 'Unsaved changes' })).getByText(/Ask again/)).toBeTruthy();                   // listed in the unsaved changes bar
     await userEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Saved. The bot uses it now.')).toBeTruthy();
     unmount(); open('staff', '/admin/set');
     await userEvent.click(await screen.findByRole('tab', { name: 'Replies' }));
-    expect((await screen.findByLabelText('Ask again this many times') as HTMLSelectElement).disabled).toBe(true);                         // admin only, like the rude-message limit
+    expect((within(await screen.findByRole('radiogroup', { name: 'Ask again this many times' })).getByRole('radio', { name: '2' }) as HTMLButtonElement).disabled).toBe(true);                         // admin only, like the rude-message limit
   });
   it('Keywords page only shows words: no Add keyword, no action buttons, no tick boxes, and a word still opens its chats', async () => {
     open('staff', '/admin/store');

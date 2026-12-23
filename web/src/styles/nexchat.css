@@ -146,3 +146,19 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;box
 .side{position:fixed;top:0;left:0;bottom:0;width:208px;height:100vh;z-index:20}
 .shell.folded .side{width:60px}
 .shell>.side~*{grid-column:2}
+
+/* Merchant settings → Replies: side menu + cards (layout A) */
+.repl{display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px;align-items:start}
+.repl .rnav{position:sticky;top:12px;display:flex;flex-direction:column;gap:3px}
+.repl .rnav button{text-align:left;border:0;background:none;padding:8px 11px;border-radius:10px;font:inherit;font-weight:600;color:#53627a;cursor:pointer}
+.repl .rnav button:hover{background:#eef3fb}.repl .rnav button.on{background:#e8f0fe;color:#1f6fe0}
+.repl .rcol{display:flex;flex-direction:column;gap:14px}.repl .rcol .card{margin:0;scroll-margin-top:12px}
+.repl .rf{margin-top:14px}.repl .rlab{font-weight:700;display:block;margin-bottom:6px}
+.repl .rtop{display:flex;justify-content:space-between;align-items:center;gap:12px}.repl .rtop .rlab{margin:0}
+.repl .rval{background:#e8f0fe;color:#1f5fcc;border-radius:99px;padding:2px 11px;font-weight:700;font-size:12px;white-space:nowrap}
+.repl .rrow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0 6px;margin-top:10px;border-top:1px solid #edf1f7}.repl .rrow .rlab{margin:0}
+.repl .rnum{width:80px!important}
+.repl .seg{display:inline-flex;flex-wrap:wrap;background:#eef2f8;border-radius:10px;padding:3px;gap:0}
+.repl .seg button{border:0;background:none;padding:6px 14px;border-radius:8px;font:inherit;font-weight:600;color:#53627a;cursor:pointer}
+.repl .seg button.on{background:#fff;color:#1f6fe0;box-shadow:0 1px 3px rgba(30,50,90,.15)}.repl .seg button:disabled{opacity:.55;cursor:default}
+@media(max-width:900px){.repl{grid-template-columns:1fr}.repl .rnav{position:static;flex-direction:row;flex-wrap:wrap}}
