@@ -155,3 +155,9 @@
 .pairing .pside .pcard:first-child{padding:9px 12px}
 .pairing .elabel{margin-bottom:4px}
 .pairing .ssearch:focus,.pairing .kwsel:focus{border-color:var(--pb)}
+.pairing .pside input.ssearch{border:1.5px solid #8fa0b6;padding:3px 8px;font-size:12px;margin:5px 0;border-radius:8px;height:auto}
+.pairing .pside input.ssearch:focus{border-color:var(--pb)}
+.pairing .pside input.ssearch{border:1.5px solid #8fa0b6 !important;padding:3px 8px !important;border-radius:8px !important}
+.pairing .pside input.ssearch:focus{border-color:var(--pb) !important}
+.pairing .pside input.ssearch{min-height:0 !important;height:28px !important}
+.pairing .pside select.kwsel{min-height:0 !important;height:30px !important;padding-top:2px !important;padding-bottom:2px !important}
