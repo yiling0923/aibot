@@ -162,3 +162,5 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;box
 .repl .seg button{border:0;background:none;padding:6px 14px;border-radius:8px;font:inherit;font-weight:600;color:#53627a;cursor:pointer}
 .repl .seg button.on{background:#fff;color:#1f6fe0;box-shadow:0 1px 3px rgba(30,50,90,.15)}.repl .seg button:disabled{opacity:.55;cursor:default}
 @media(max-width:900px){.repl{grid-template-columns:1fr}.repl .rnav{position:static;flex-direction:row;flex-wrap:wrap}}
+
+.rcol{display:flex;flex-direction:column;gap:14px}.rcol>.card{margin:0}

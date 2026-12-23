@@ -84,7 +84,7 @@ function Form() {
     ai: [['ai', 'Bot instructions (style rules)']],
     messages: [['msgs', 'Fixed messages']],
   };
-  const side = (tabKey: string, body: React.ReactNode) => { const items = SECS[tabKey], on = items.some(([id]) => id === sec) ? sec : items[0][0]; return (
+  const side = (tabKey: string, body: React.ReactNode) => { const items = SECS[tabKey], on = items.some(([id]) => id === sec) ? sec : items[0][0]; if (items.length < 2) return <div className="rcol">{body}</div>; return (
     <div className="repl"><nav className="rnav" aria-label={T('Sections')}>{items.map(([id, l]) => <button key={id} type="button" className={on === id ? 'on' : ''} onClick={() => { setSec(id); document.getElementById('rs-' + id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); }}>{T(l)}</button>)}</nav>
       <div className="rcol">{body}</div></div>); };
   const TABS: [string, string][] = [['general', T('General')], ['replies', T('Replies')], ['handoff', T('Handoff')], ['ai', T('AI help')], ['messages', T('Messages')]];
