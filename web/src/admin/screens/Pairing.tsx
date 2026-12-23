@@ -58,7 +58,6 @@ export default function Pairing() {
 
   const mine = pairs.filter((x) => x.keyword === sel);
   const words = (d?.words[sel] ?? []);
-  const row = d?.keywords.find((k) => k.keyword === sel);
   const addWord = (key: string, w: string) => edit((l) => l.map((x) => (x.key === key && !x.words.includes(w) ? { ...x, words: [...x.words, w] } : x)));
   const newPair = (w: string) => edit((l) => [...l, { key: newKey(), keyword: sel, name: cap(`${sel} ${w}`.replace(/\[|\]/g, '')), words: [w], answer: '' }]);
   const drop = (e: React.DragEvent, key: string | 'new') => {
@@ -130,7 +129,6 @@ export default function Pairing() {
               <div className="pcard"><label className="elabel" htmlFor="kwsel">{t('Main keyword')}</label>
                 <select id="kwsel" className="kwsel" aria-label={t('Main keyword')} value={sel} onChange={(e) => setSel(e.target.value)}>
                   {d.keywords.map((k) => <option key={k.keyword} value={k.keyword}>{k.keyword} · {k.sentences}{pairs.some((x) => x.keyword === k.keyword) ? ' ✓' : ''}</option>)}</select>
-                {row?.spellings.length ? <div className="sub also">{t('Also counted as “{k}”: {s}', { k: sel, s: row.spellings.slice(0, 8).join(', ') })}</div> : null}
               </div>
               <div className="pcard"><h3>{t('Words found with “{k}”', { k: sel })}</h3>
                 <div className="sub">{t('Drag a word onto a pair, or click it to start a new pair.')}</div>
