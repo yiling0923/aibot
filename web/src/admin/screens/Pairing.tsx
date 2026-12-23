@@ -90,7 +90,7 @@ export default function Pairing() {
       <div className="phead2">
         <div className="eyebrow">{t('Workspace')}</div>
         <div className="ptitle"><h1>{t('Keyword pairing')} · {p.M.name}</h1>
-          <div className="prow-h">{d.connection.configured ? <><span className="sub">✓ {t('Keywords from LiveChat · updated {when}', { when: ago(d.syncedAt, t) })}</span><button className="btn sm" type="button" disabled={busy === 'sync'} onClick={sync}>{busy === 'sync' ? t('Getting…') : t('Sync now')}</button></> : null}</div></div>
+          <div className="prow-h">{d.connection.configured ? <><span className="sub">✓ {t('Keywords from LiveChat · updated {when}', { when: ago(d.syncedAt, t) })}</span><button className="btn sm" type="button" disabled={busy === 'sync'} onClick={sync}>{busy === 'sync' ? t('Getting…') : t('Sync now')}</button>{!showConn ? <button className="btn sm pri" type="button" disabled={!changed || !!busy} onClick={publish}>{busy === 'publish' ? t('Saving…') : changed ? t('Save') : t('Saved')}</button> : null}</> : null}</div></div>
         <div className="sub">{t('Pair the words customers use. The bot follows your pairs to understand each question.')}</div>
         <div className="ptabs" role="tablist">
           <button type="button" role="tab" aria-selected={!showConn} onClick={() => setTab('pairs')}>{t('Pairs')}</button>
@@ -123,7 +123,6 @@ export default function Pairing() {
         <div className="pcard"><div className="sub">{t('No keywords yet. Press Sync now to read them from LiveChat.')}</div></div>
       ) : (
         <>
-          <div className="phelp"><span><b>1</b> {t('Choose a keyword on the left')}</span><span><b>2</b> {t('Drag words from the list on the left into a pair')}</span><span><b>3</b> {t('Write what the bot answers')}</span></div>
           <div className="pboard">
             <div className="pside">
               <div className="pcard"><h3>{t('Main keywords')}</h3>
@@ -175,10 +174,6 @@ export default function Pairing() {
               <button className="btn sm" type="button" onClick={tryIt}>{t('Check')}</button></div>
             {hit ? <div className="sub" role="status">{hit.draft ? <>{t('Pair that fits')}: <b>{hit.draft.name}</b> ({[hit.draft.keyword, ...hit.draft.words].join(' + ')}){hit.draft.answer ? '' : ' · ' + t('no answer written yet')}</> : t('No pair fits this sentence.')}
               {hit.draft?.name !== hit.live?.name ? ' · ' + (hit.live ? t('Live right now: {n}', { n: hit.live.name }) : t('Not live yet')) : ''}</div> : null}
-          </div>
-          <div className="pbar" role="status">
-            <span>{changed ? <><b>{t('Not saved yet')}</b> · {t('press Save to make the bot follow these pairs')}</> : <><b className="liveg">● {t('Saved · live in LiveChat')}</b> · {t('{n} pairs', { n: d.livePairs })} · {t('saved {when}', { when: ago(d.publishedAt, t) })}</>}</span>
-            <span className="pbtns"><button className="btn sm pri" type="button" disabled={!changed || !!busy} onClick={publish}>{busy === 'publish' ? t('Saving…') : t('Save')}</button></span>
           </div>
         </>
       )}

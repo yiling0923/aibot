@@ -288,14 +288,14 @@ describe('Control panel', () => {
     await userEvent.selectOptions(sel, '5'); expect(sel.value).toBe('5');
     localStorage.removeItem('settingsTab');
   });
-  it('Merchant settings: one button saves the basics and the settings, and Save and publish goes straight on to the Publish window', async () => {
+  it('Merchant settings: one Save button saves the basics and the settings and goes live at once', async () => {
     open('admin', '/admin/set');
     await userEvent.type(await screen.findByLabelText(/^Monthly AI token limit/), '0');
-    await userEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Save to draft' }));
-    expect(await screen.findByText('Saved. Press Publish to make it live.')).toBeTruthy();                           // basics and settings in one click
-    await userEvent.type(screen.getByLabelText(/^Monthly AI token limit/), '5');                                       // (the fake server keeps no change, so the page still shows one)
-    await userEvent.click(screen.getAllByRole('button', { name: 'Save and publish' })[0]);
-    expect(await screen.findByRole('dialog', { name: 'Publish' })).toBeTruthy();                                      // the Publish window opens after the save
+    expect(screen.queryByRole('button', { name: 'Save to draft' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save and publish' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Publish/ })).toBeNull();                                            // no Publish button on this page
+    await userEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved. The bot uses it now.')).toBeTruthy();
   });
   it('Publish window: lists only what this change broke; messages that already fail on the live version are counted, not listed', async () => {
     testsOverride = { results: [
@@ -749,8 +749,8 @@ describe('Control panel', () => {
     expect(sel.value).toBe('1'); expect([...sel.options].map((o) => o.value)).toEqual(['0', '1', '2', '3']); expect(sel.disabled).toBe(false);
     await userEvent.selectOptions(sel, '2');
     expect(within(await screen.findByRole('region', { name: 'Unsaved changes' })).getByText(/Ask again/)).toBeTruthy();                   // listed in the unsaved changes bar
-    await userEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Save to draft' }));
-    expect(screen.getByRole('button', { name: /^Publish/ }).textContent).toMatch(/1/);
+    await userEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved. The bot uses it now.')).toBeTruthy();
     unmount(); open('staff', '/admin/set');
     await userEvent.click(await screen.findByRole('tab', { name: 'Replies' }));
     expect((await screen.findByLabelText('Ask again this many times') as HTMLSelectElement).disabled).toBe(true);                         // admin only, like the rude-message limit
@@ -926,7 +926,7 @@ describe('Control panel', () => {
     localStorage.setItem('panelLang', 'zh');
     const { unmount } = open('admin', '/admin/set');
     expect(await screen.findByText(/商户设置 · LuckyPay/)).toBeTruthy();
-    expect(screen.getByRole('tab', { name: '转人工' })).toBeTruthy(); expect(screen.getByRole('button', { name: '保存到草稿' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: '转人工' })).toBeTruthy(); expect(screen.getByRole('button', { name: '保存' })).toBeTruthy();
     await userEvent.click(screen.getByRole('tab', { name: '转人工' }));
     expect(await screen.findByText('客户要求真人')).toBeTruthy();
     unmount(); open('admin', '/admin/hist');
@@ -1400,7 +1400,7 @@ describe('Control panel', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'General' }));
     expect(((await screen.findByLabelText('Keep conversations for (days)')) as HTMLInputElement).disabled).toBe(true);
   });
-  it('groups the settings in tabs, and shows the unsaved changes in a bar with Discard and Save to draft', async () => {
+  it('groups the settings in tabs, and shows the unsaved changes in a bar with Discard and Save', async () => {
     open('admin', '/admin/set');
     expect(await screen.findByRole('tab', { name: 'General' })).toBeTruthy();
     for (const t of ['Replies', 'Handoff', 'AI help', 'Messages']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
@@ -1415,9 +1415,9 @@ describe('Control panel', () => {
     await userEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Discard' }));
     expect(screen.queryByRole('region', { name: 'Unsaved changes' })).toBeNull(); expect((screen.getByRole('switch', { name: 'Complaint or dispute' }) as HTMLInputElement).checked).toBe(true);   // back as it was
     await userEvent.click(screen.getByRole('switch', { name: 'Complaint or dispute' }));
-    await userEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Save to draft' }));
+    await userEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Save' }));
     expect(screen.queryByRole('region', { name: 'Unsaved changes' })).toBeNull();                                                 // saved to the draft: the bar goes away
-    expect(await screen.findByText(/Draft/)).toBeTruthy();
+    expect(await screen.findByText('Saved. The bot uses it now.')).toBeTruthy();
   });
   it('has a LiveChat test chat for admins: send a message, see it and the bot reply as bubbles, and start a new chat; staff do not see it', async () => {
     const { unmount } = open('admin', '/admin/lchat');

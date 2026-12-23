@@ -67,7 +67,7 @@ function Form() {
     let withBasics = false;
     if (!lock && basicsDirty) { if (!(await saveBasics(true))) return; withBasics = true; }
     save(withBasics);
-    if (thenPublish) nav('/admin/set', { state: { publish: true } });
+    try { await p.publishNow(); p.toast(T('Saved. The bot uses it now.')); } catch (e) { p.toast(T('Could not save: {e}', { e: (e as Error).message })); }
   };
   /** The groups of settings that differ from the draft, by name, for the unsaved-changes bar. */
   const LABEL: Record<string, string> = { tone: 'Tone', answer: 'Match levels', clarify: 'Match levels', ai_instructions: 'Bot instructions', handoff_complaint: 'Complaint or dispute', handoff_account: 'Account details', trigger_phrases: 'Trigger phrases', tools: 'Account tools', max_choices: 'Choices', reask_times: 'Ask again', more_help_on: 'Line after choices', abuse_close_after: 'Rude messages', kind: 'Messages', closing: 'Messages', handoff: 'Messages', more_help: 'Messages', handoff_group: 'Human group' };
@@ -80,7 +80,7 @@ function Form() {
   const cur = TABS.some(([k]) => k === tab) ? tab : 'general';
   return (
     <>
-      <div className="head"><div><h2 style={{ margin: 0 }}>{T('Merchant settings')} · {p.M.name}</h2><div className="sub">{T('How the bot behaves for this merchant. The instructions and replies go to the draft, then Publish. The basics are saved at once.')}</div></div><span className="tools"><button className="btn" type="button" onClick={() => void saveAll(false)}>{T('Save to draft')}</button><button className="btn pri" type="button" onClick={() => void saveAll(true)}>{T('Save and publish')}</button></span></div>
+      <div className="head"><div><h2 style={{ margin: 0 }}>{T('Merchant settings')} · {p.M.name}</h2><div className="sub">{T('How the bot behaves for this merchant. Press Save and the bot uses your changes at once.')}</div></div><span className="tools"><button className="btn pri" type="button" onClick={() => void saveAll(true)}>{T('Save')}</button></span></div>
       {b && <div className="btiles"><div className="rptile"><i style={{ background: '#7fa8e8' }} /><small>{T('Answers (knowledge base)')}</small><b>{b.entries}</b></div><div className="rptile"><i style={{ background: '#7fc4a8' }} /><small>{T('Questions today')}</small><b>{b.questionsToday}</b></div>
         <div className="rptile"><i style={{ background: '#9b8bd8' }} /><small>{T('AI tokens today')}</small><b>{b.tokensToday.toLocaleString()}</b></div><div className="rptile"><i style={{ background: '#f0c27b' }} /><small>{T('Average confidence')}</small><b>{b.avgConfidence === null ? '—' : Math.round(b.avgConfidence * 100) + '%'}</b></div></div>}
       <div className="tabs" role="tablist" style={{ margin: '6px 0 14px' }}>{TABS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={k === cur} onClick={() => setTab(k)}>{l}</button>)}</div>
@@ -148,7 +148,7 @@ function Form() {
           <label className="fld full"><span>{T('Message when transferring to a human')}</span><textarea lang={lang} value={s.handoff[lang] || ''} onChange={(e) => msg('handoff', e.target.value)} /></label></div></div>
       </>}
       {changed.length > 0 && <div className="ubar" role="region" aria-label={T('Unsaved changes')}><b>{T(changed.length === 1 ? '1 unsaved change' : '{n} unsaved changes', { n: changed.length })}</b><span className="ulist">{changed.join(' · ')}</span>
-        <span className="uact"><button className="btn" type="button" onClick={discard}>{T('Discard')}</button><button className="btn" type="button" onClick={() => void saveAll(false)}>{T('Save to draft')}</button><button className="btn pri" type="button" onClick={() => void saveAll(true)}>{T('Save and publish')}</button></span></div>}
+        <span className="uact"><button className="btn" type="button" onClick={discard}>{T('Discard')}</button><button className="btn pri" type="button" onClick={() => void saveAll(true)}>{T('Save')}</button></span></div>}
     </>
   );
 }

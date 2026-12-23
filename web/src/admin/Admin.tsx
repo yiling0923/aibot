@@ -32,6 +32,9 @@ const NAV_GROUPS: [string, [string, string][]][] = [
   ['Platform', [['users', 'Merchants & logins']]],
 ];
 
+/** Pages of this branch: Save is the only button and it goes live at once, so no Publish button or draft banner. */
+const SAVES_AT_ONCE = new Set(['pair', 'lchat', 'set', 'users', 'merchants']);
+
 /** The menu section a page belongs to (shown as the small label above its title). */
 const groupOf = (view: string) => NAV_GROUPS.find(([, items]) => items.some(([k]) => k === view || (k === 'users' && view === 'merchants')))?.[0];
 
@@ -97,10 +100,10 @@ function Shell() {
             {p.M.bot_mode === 'listening' ? <span className="vchip warn" title={t('The bot is only listening: it saves conversations and does not reply. Open Learning.')}><i />{t('Listening · bot silent')}</span> : null}{n ? <><span className="vchip warn">{t(n > 1 ? 'Draft · {n} changes' : 'Draft · {n} change', { n })}</span><button className="btn sm ghost" type="button" onClick={p.discard}>{t('Discard')}</button></> : null}
           </div>
           <div className="langsw" role="group" aria-label="Panel language"><button type="button" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button><button type="button" aria-pressed={lang === 'zh'} onClick={() => setLang('zh')}>中文</button></div>
-          <button className="btn pri" id="publish" type="button" disabled={!n} onClick={() => setDialog('publish')}>{t('Publish')}{n ? <span className="badge">{n}</span> : null}</button>
+          {!SAVES_AT_ONCE.has(view) && <button className="btn pri" id="publish" type="button" disabled={!n} onClick={() => setDialog('publish')}>{t('Publish')}{n ? <span className="badge">{n}</span> : null}</button>}
         </header>
         <main className="main">
-          {n ? (
+          {n && !SAVES_AT_ONCE.has(view) ? (
             <div className="pubbar" role="status" aria-label="Not published yet">
               <div className="pubbar-row">
                 <span><b>{t('Not live yet.')}</b> {t(n > 1 ? '{n} changes are only in your draft. Customers still get the old answers until you publish.' : '{n} change is only in your draft. Customers still get the old answers until you publish.', { n })}</span>

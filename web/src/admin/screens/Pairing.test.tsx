@@ -61,7 +61,7 @@ describe('Keyword pairing page', () => {
     fireEvent.click(btn);
     await waitFor(() => expect(calls.some((c) => c.path === '/api/admin/pairing/publish')).toBe(true));
     expect(calls.findIndex((c) => c.path === '/api/admin/pairing/pairs')).toBeLessThan(calls.findIndex((c) => c.path === '/api/admin/pairing/publish'));
-    expect(await screen.findByText(/live in LiveChat/)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Saved' })).toBeTruthy();
   });
 
   it('asks an admin to connect LiveChat first when there is no connection', async () => {
