@@ -186,3 +186,5 @@
 .pairing .tb{max-width:85%;padding:7px 11px;font-size:12.5px;white-space:pre-wrap;word-break:break-word}
 .pairing .tb.me{background:#1f6fe0;color:#fff;border-radius:14px 14px 4px 14px}
 .pairing .tb.bot{background:#fff;color:#1c2a3d;border:1px solid #dfe5f0;border-radius:14px 14px 14px 4px}
+
+.pairing .tryhits{display:flex;flex-direction:column;gap:4px}

@@ -41,7 +41,7 @@ export default function Pairing() {
   const [tab, setTab] = useState<'' | 'pairs' | 'conn'>(''); const [busy, setBusy] = useState<'' | 'sync' | 'publish' | 'mode'>(''); const [over, setOver] = useState(''); const [dragging, setDragging] = useState(false);
   const [sents, setSents] = useState<{ id: number; text: string }[]>([]); const [sentTotal, setSentTotal] = useState(0); const [search, setSearch] = useState(''); const [rev, setRev] = useState(0);
   const [subKey, setSubKey] = useState(''); const [subText, setSubText] = useState('');
-  const [test, setTest] = useState(''); const [said, setSaid] = useState<{ answer: string; decision: string } | null>(null); const [hit, setHit] = useState<{ draft: Match | null; live: Match | null } | null>(null);
+  const [test, setTest] = useState(''); const [said, setSaid] = useState<{ answer: string; decision: string } | null>(null); const [hit, setHit] = useState<{ draft: Match | null; live: Match | null; drafts?: Match[] } | null>(null);
   const [conn, setConn] = useState({ baseUrl: '', token: '' }); const loaded = useRef(false); const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const merchant = p.merchant;
 
@@ -218,11 +218,15 @@ export default function Pairing() {
           <div className="pcard ptry"><h3>{t('Try a sentence')}</h3>
             <div className="ptryrow"><input aria-label={t('Try a sentence')} placeholder={t('For example: depo how long')} value={test} onChange={(e) => setTest(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void tryIt(); }} />
               <button className="btn sm" type="button" onClick={tryIt}>{t('Check')}</button></div>
-            {hit ? <div className="tryhit" role="status">
-              <span className={'tdot ' + (hit.draft?.answer ? 'ok' : 'warn')} />
-              <span className="tlabel">{t('Pair that fits')}</span>
-              {hit.draft ? <><b>{hit.draft.name}</b><span className="tkw">{[hit.draft.keyword, ...hit.draft.words].join(' + ')}</span>{hit.draft.answer ? null : <span className="tnote">{t('no answer written yet')}</span>}</> : <span className="sub">{t('No pair fits this sentence.')}</span>}
-              {hit.draft?.name !== hit.live?.name ? <span className="tnote">{hit.live ? t('Live right now: {n}', { n: hit.live.name }) : t('Not live yet')}</span> : null}
+            {hit ? <div className="tryhits" role="status">
+              {(hit.drafts?.length ? hit.drafts : hit.draft ? [hit.draft] : []).map((d, i) => (
+                <div className="tryhit" key={i + d.name}>
+                  <span className={'tdot ' + (d.answer ? 'ok' : 'warn')} />
+                  <span className="tlabel">{t('Pair that fits')}</span>
+                  <b>{d.name}</b><span className="tkw">{[d.keyword, ...d.words].join(' + ')}</span>{d.answer ? null : <span className="tnote">{t('no answer written yet')}</span>}
+                  {hit.live?.name !== hit.draft?.name && d === (hit.drafts?.[0] ?? hit.draft) ? <span className="tnote">{hit.live ? t('Live right now: {n}', { n: hit.live.name }) : t('Not live yet')}</span> : null}
+                </div>))}
+              {!(hit.drafts?.length || hit.draft) ? <div className="tryhit"><span className="sub">{t('No pair fits this sentence.')}</span></div> : null}
             </div> : null}
             {said ? (said.decision === 'silent'
               ? <div className="silent" role="status"><b>{t('The bot stayed silent.')}</b> {t('This merchant is only listening. Turn on answering above.')}</div>

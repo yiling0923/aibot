@@ -65,3 +65,16 @@ export function bestPair(sentence: string, pairs: Pair[], spellingsOf: (keyword:
   for (const p of pairs) if (fits(sentence, p, spellingsOf(p.keyword)) && (!best || p.words.length > best.words.length)) best = p;
   return best;
 }
+
+/**
+ * Every question in a message: one pair for each main keyword found (the one with the most words of that keyword), in the order the customer wrote them.
+ * A message that is word for word a paired sentence goes to that one pair only. Up to 3 pairs.
+ */
+export function matchAll(sentence: string, pairs: Pair[], spellingsOf: (keyword: string) => string[]): Pair[] {
+  const same = phraseOf(tokens(sentence)), exact = pairs.find((p) => same && (p.sentences ?? []).some((x) => phraseOf(tokens(x)) === same));
+  if (exact) return [exact];
+  const at = (p: Pair) => Math.min(...[p.keyword, ...spellingsOf(p.keyword)].map((k) => { const t = tokens(k); return t.length ? same.indexOf(phraseOf(t)) : -1; }).filter((i) => i >= 0));
+  const best = new Map<string, Pair>();
+  for (const p of pairs) if (fits(sentence, p, spellingsOf(p.keyword))) { const b = best.get(p.keyword); if (!b || p.words.length > b.words.length) best.set(p.keyword, p); }
+  return [...best.values()].sort((a, b) => at(a) - at(b)).slice(0, 3);
+}

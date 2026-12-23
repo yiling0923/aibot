@@ -2,7 +2,7 @@ import type { RowDataPacket } from 'mysql2/promise';
 import type { Pool } from '../db/pool';
 import { Tenants, tbl } from '../db/tenants';
 import { decryptSecret, encryptSecret, last4 } from '../secrets';
-import { bestPair, fits, type Pair } from './words';
+import { bestPair, fits, matchAll, type Pair } from './words';
 import { FeedClient, type FeedSentence } from './client';
 import { subWords } from './words';
 
@@ -102,6 +102,13 @@ export async function matchLive(pool: Pool, db: string, text: string): Promise<P
   const pairs = await readPairs(pool, db, true); if (!pairs.length) return null;
   const sp = await spellingsMap(pool, db);
   return bestPair(text, pairs, (k) => sp.get(k) ?? []);
+}
+
+/** All the pairs a message asks about (one per main keyword), live ones, in the order written. */
+export async function matchLiveAll(pool: Pool, db: string, text: string): Promise<Pair[]> {
+  const pairs = await readPairs(pool, db, true); if (!pairs.length) return [];
+  const sp = await spellingsMap(pool, db);
+  return matchAll(text, pairs, (k) => sp.get(k) ?? []);
 }
 
 /** For the page: how many of the saved sentences of each keyword fit one of the draft pairs. */

@@ -5,7 +5,7 @@ import { createPool, type Pool } from '../src/db/pool';
 import { migrate } from '../src/db/migrate';
 import { seed, DEMO_ADMIN, DEMO_STAFF_PASSWORD } from '../src/db/seed';
 import { buildApp } from '../src/server/app';
-import { bestPair, fits, hasPhrase, subWords, tokens, type Pair } from '../src/feed/words';
+import { bestPair, matchAll, fits, hasPhrase, subWords, tokens, type Pair } from '../src/feed/words';
 import { readPairs, syncFeed } from '../src/feed/store';
 import { FeedClient, FeedError } from '../src/feed/client';
 import { Tenants } from '../src/db/tenants';
@@ -39,6 +39,10 @@ describe('reading customer sentences (no database)', () => {
     expect(bestPair('deposit how long ah', [a, b], () => [])?.name).toBe('Deposit time');
     expect(bestPair('how to deposit', [a, b], () => [])?.name).toBe('How to deposit');
     expect(bestPair('hello', [a, b], () => [])).toBeNull();
+    // two questions in one message: one pair for each main keyword, in the order written
+    const chk: Pair = { id: 3, keyword: 'check', name: 'Check', words: [], answer: 'C' }, dep: Pair = { id: 4, keyword: 'deposit', name: 'Dep', words: [], answer: 'D' };
+    expect(matchAll('help me check the turnover, I need depo 200 also', [dep, chk], (k) => (k === 'deposit' ? ['depo'] : [])).map((x) => x.name)).toEqual(['Check', 'Dep']);
+    expect(matchAll('deposit how long ah', [a, b], () => []).map((x) => x.name)).toEqual(['Deposit time']);     // one keyword: still one pair (the most words)
   });
 });
 
@@ -160,6 +164,15 @@ describe.skipIf(!reachable)('keyword pairing: sync, pairs, publish, and the bot 
     const chat = (await as(staff, 'POST', '/api/admin/pairing/chat', { merchant: 'MERCH_A', text: 'help me deposit my daily', session: 'pair-test-1' })).json();   // the test chat inside the page
     expect(chat.answer).toBe('Only keyword answer.');
     expect((await as(staff, 'POST', '/api/admin/pairing/chat', { merchant: 'MERCH_B', text: 'hi' })).statusCode).toBe(403);
+    await as(staff, 'POST', '/api/admin/pairing/revert', { merchant: 'MERCH_A' });
+  });
+  it('a message with two questions gets both answers, in the order written', async () => {
+    await as(staff, 'POST', '/api/admin/pairing/pairs', { merchant: 'MERCH_A', pairs: [
+      { keyword: 'deposit', name: 'Deposit', words: [], sentences: ['deposit 100'], answer: 'Deposit answer.' }, { keyword: 'turnover', name: 'Turnover', words: [], sentences: ['my turnover'], answer: 'Turnover answer.' }] });
+    await as(staff, 'POST', '/api/admin/pairing/publish', { merchant: 'MERCH_A' });
+    const r = (await ask('check my turnover and I need deposit 200 also', 'p-two')).json();
+    expect(r.answer).toBe('Turnover answer.\n\nDeposit answer.');
+    expect((await ask('deposit please', 'p-one')).json().answer).toBe('Deposit answer.');
     await as(staff, 'POST', '/api/admin/pairing/revert', { merchant: 'MERCH_A' });
   });
 });

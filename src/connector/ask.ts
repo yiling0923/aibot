@@ -1,6 +1,6 @@
 import { extractPairs, recordPairs } from '../learning/collect';
 import { saveChoiceHint } from '../learning/choices';
-import { matchLive } from '../feed/store';
+import { matchLiveAll } from '../feed/store';
 import { createHash, randomUUID } from 'node:crypto';
 import type { RowDataPacket } from 'mysql2/promise';
 import type { Pool } from '../db/pool';
@@ -137,10 +137,12 @@ export async function ask(deps: AskDeps, merchant: string, body: Record<string, 
   const work = async (): Promise<AskResponse> => {
     // Keyword pairs the merchant published: a customer message that fits a pair with an answer gets that answer (the pair with the most keywords wins).
     if (!file && !state.session.handed && !state.session.closed) {
-      const pair = await matchLive(pool, tenant.db, question).catch(() => null);
+      const found = (await matchLiveAll(pool, tenant.db, question).catch(() => [])).filter((x) => x.answer);
+      const pair = found[0];
       if (pair?.answer) {
-        const kws = [pair.keyword, ...pair.words];
-        const res: AskResponse = { answer: pair.answer, confidence: 0.95, should_escalate: false, should_close: false, close_message: null, session_id: id, decision: 'answer', topic: pair.name, keywords: kws, choices: [], answer_id: null, cacheable: false, customer };
+        const kws = [...new Set(found.flatMap((x) => [x.keyword, ...x.words]))];
+        const answer = [...new Set(found.map((x) => String(x.answer)))].join('\n\n');         // two questions in one message: both are answered, one after the other
+        const res: AskResponse = { answer, confidence: 0.95, should_escalate: false, should_close: false, close_message: null, session_id: id, decision: 'answer', topic: pair.name, keywords: kws, choices: [], answer_id: null, cacheable: false, customer };
         if (!abandoned) { await store.hear(merchant, question, state.lang ?? 'en', false, deps.source ?? 'live'); }
         return res;
       }
