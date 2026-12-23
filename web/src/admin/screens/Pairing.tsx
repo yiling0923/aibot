@@ -4,11 +4,11 @@ import { usePanel } from '../store';
 import { useT } from '../i18n';
 import '../../styles/pairing.css';
 
-interface Pair { id?: number; key: string; keyword: string; name: string; words: string[]; answer: string }
+interface Pair { id?: number; key: string; keyword: string; name: string; words: string[]; answer: string; sentences: string[] }
 interface KeywordRow { keyword: string; spellings: string[]; sentences: number; chats: number; customers: number }
 interface Page {
   connection: { configured: boolean; baseUrl: string | null; last4: string | null }; keywords: KeywordRow[]; words: Record<string, { word: string; n: number }[]>;
-  pairs: { id: number; keyword: string; name: string; words: string[]; answer: string | null }[]; coverage: Record<string, { matched: number; total: number }>;
+  pairs: { id: number; keyword: string; name: string; words: string[]; answer: string | null; sentences?: string[] }[]; coverage: Record<string, { matched: number; total: number }>;
   syncedAt: string | null; publishedAt: string | null; livePairs: number; changed: boolean;
 }
 interface Match { name: string; words: string[]; keyword: string; answer: string | null }
@@ -18,8 +18,14 @@ const newKey = () => 'p' + ++seq;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** A pair has no title to type: its name is made from its words ("Deposit how"). */
 const nameOf = (x: Pick<Pair, 'keyword' | 'words'>) => cap([x.keyword, ...x.words].join(' ').replace(/\[|\]/g, ''));
-const isNum = (w: string) => /^\[(amount|number|phone|email)\]$/.test(w);
-const fromServer = (p: Page['pairs'][number]): Pair => ({ id: p.id, key: newKey(), keyword: p.keyword, name: p.name, words: p.words, answer: p.answer ?? '' });
+const fromServer = (p: Page['pairs'][number]): Pair => ({ id: p.id, key: newKey(), keyword: p.keyword, name: p.name, words: p.words, answer: p.answer ?? '', sentences: p.sentences ?? [] });
+const escRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** A sentence with the main keyword (and its spellings) in bold blue. */
+function Hl({ text, terms }: { text: string; terms: string[] }) {
+  const ts = terms.filter(Boolean).sort((a, b) => b.length - a.length); if (!ts.length) return <>{text}</>;
+  const re = new RegExp('(?<![\\p{L}\\p{N}])(' + ts.map(escRe).join('|') + ')(?![\\p{L}\\p{N}])', 'giu');
+  return <>{text.split(re).map((x, i) => (i % 2 ? <em key={i} className="hl">{x}</em> : x))}</>;
+}
 const ago = (iso: string | null, t: (s: string, v?: Record<string, string | number>) => string) => {
   if (!iso) return t('never');
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -31,17 +37,24 @@ export default function Pairing() {
   const p = usePanel(); const { t } = useT();
   const [d, setD] = useState<Page | null>(null); const [err, setErr] = useState('');
   const [pairs, setPairs] = useState<Pair[]>([]); const [sel, setSel] = useState('');
-  const [cov, setCov] = useState<Page['coverage']>({}); const [changed, setChanged] = useState(false);
+  const [changed, setChanged] = useState(false);
   const [tab, setTab] = useState<'' | 'pairs' | 'conn'>(''); const [busy, setBusy] = useState<'' | 'sync' | 'publish'>(''); const [over, setOver] = useState(''); const [dragging, setDragging] = useState(false);
+  const [sents, setSents] = useState<{ id: number; text: string }[]>([]); const [sentTotal, setSentTotal] = useState(0); const [search, setSearch] = useState(''); const [rev, setRev] = useState(0);
+  const [subKey, setSubKey] = useState(''); const [subText, setSubText] = useState('');
   const [test, setTest] = useState(''); const [hit, setHit] = useState<{ draft: Match | null; live: Match | null } | null>(null);
   const [conn, setConn] = useState({ baseUrl: '', token: '' }); const loaded = useRef(false); const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const merchant = p.merchant;
 
   const load = useCallback(async () => {
     const x = await api<Page>('/api/admin/pairing?merchant=' + encodeURIComponent(merchant));
-    loaded.current = false; setD(x); setPairs(x.pairs.map(fromServer)); setCov(x.coverage); setChanged(x.changed); setSel((s) => (x.keywords.some((k) => k.keyword === s) ? s : x.keywords[0]?.keyword ?? ''));
-    setConn((c) => ({ ...c, baseUrl: x.connection.baseUrl ?? c.baseUrl }));
+    loaded.current = false; setD(x); setPairs(x.pairs.map(fromServer)); setChanged(x.changed); setSel((s) => (x.keywords.some((k) => k.keyword === s) ? s : x.keywords[0]?.keyword ?? ''));
+    setConn((c) => ({ ...c, baseUrl: x.connection.baseUrl ?? c.baseUrl })); setRev((n) => n + 1);
   }, [merchant]);
+  useEffect(() => {                                                              // the sentences of the chosen keyword, newest first
+    if (!sel) { setSents([]); setSentTotal(0); return; }
+    let alive = true; const h = setTimeout(() => { api<{ sentences: { id: number; text: string }[]; total: number }>('/api/admin/pairing/sentences?merchant=' + encodeURIComponent(merchant) + '&keyword=' + encodeURIComponent(sel) + '&q=' + encodeURIComponent(search)).then((r) => { if (alive) { setSents(r.sentences); setSentTotal(r.total); } }).catch(() => undefined); }, search ? 250 : 0);
+    return () => { alive = false; clearTimeout(h); };
+  }, [merchant, sel, search, rev]);
   useEffect(() => { let alive = true; setErr(''); setD(null); load().catch((e: Error) => { if (alive) setErr(e.message); }); return () => { alive = false; }; }, [load]);
 
   /** Every change is saved as a draft after a short pause. Nothing reaches customers until Save. */
@@ -50,19 +63,26 @@ export default function Pairing() {
   };
   const save = async (list: Pair[]) => {
     try {
-      const r = await api<{ pairs: Page['pairs']; coverage: Page['coverage']; changed: boolean }>('/api/admin/pairing/pairs', { merchant, pairs: list.map((x) => ({ keyword: x.keyword, name: nameOf(x), words: x.words, answer: x.answer })) });
-      setCov(r.coverage); setChanged(r.changed);
+      const r = await api<{ pairs: Page['pairs']; coverage: Page['coverage']; changed: boolean }>('/api/admin/pairing/pairs', { merchant, pairs: list.map((x) => ({ keyword: x.keyword, name: nameOf(x), words: x.words, answer: x.answer, sentences: x.sentences })) });
+      setChanged(r.changed);
     } catch (e) { p.toast((e as Error).message); }
   };
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const mine = pairs.filter((x) => x.keyword === sel);
-  const words = (d?.words[sel] ?? []);
-  const addWord = (key: string, w: string) => edit((l) => l.map((x) => (x.key === key && !x.words.includes(w) ? { ...x, words: [...x.words, w] } : x)));
-  const newPair = (w: string) => edit((l) => [...l, { key: newKey(), keyword: sel, name: cap(`${sel} ${w}`.replace(/\[|\]/g, '')), words: [w], answer: '' }]);
+  const row = d?.keywords.find((k) => k.keyword === sel);
+  const terms = [sel, ...(row?.spellings ?? [])];
+  const paired = new Set(pairs.flatMap((x) => x.sentences)); const free = sents.filter((x) => !paired.has(x.text));
+  const addSentence = (key: string, text: string) => edit((l) => l.map((x) => (x.key === key && !x.sentences.includes(text) ? { ...x, sentences: [...x.sentences, text] } : x)));
+  const newPair = (text: string) => edit((l) => [...l, { key: newKey(), keyword: sel, name: '', words: [], answer: '', sentences: [text] }]);
+  const addSub = (key: string) => {
+    const w = subText.trim().toLowerCase(); setSubKey(''); setSubText(''); if (!w) return;
+    edit((l) => l.map((x) => (x.key === key && !x.words.includes(w) && ![x.keyword].includes(w) ? { ...x, words: [...x.words, w] } : x)));
+  };
+  const dragSentence = (e: React.DragEvent, text: string) => { e.dataTransfer.setData('text/plain', text); e.dataTransfer.effectAllowed = 'copy'; setDragging(true); };
   const drop = (e: React.DragEvent, key: string | 'new') => {
     e.preventDefault(); setOver(''); setDragging(false); const w = e.dataTransfer.getData('text/plain'); if (!w) return;
-    if (key === 'new') newPair(w); else addWord(key, w);
+    if (key === 'new') newPair(w); else addSentence(key, w);
   };
   const dragOver = (e: React.DragEvent, id: string) => { e.preventDefault(); if (over !== id) setOver(id); };
 
@@ -84,7 +104,7 @@ export default function Pairing() {
 
   if (err) return <div className="card"><h2>{t('Keyword pairing')}</h2><div className="sub">{err}</div></div>;
   if (!d) return <div className="card"><div className="sub">{t('Loading…')}</div></div>;
-  const c = cov[sel]; const showConn = tab ? tab === 'conn' : !d.connection.configured;
+  const showConn = tab ? tab === 'conn' : !d.connection.configured;
 
   return (
     <div className="pairing">
@@ -92,7 +112,7 @@ export default function Pairing() {
         <div className="eyebrow">{t('Workspace')}</div>
         <div className="ptitle"><h1>{t('Keyword pairing')} · {p.M.name}</h1>
           <div className="prow-h">{d.connection.configured ? <><span className="sub">✓ {t('Keywords from LiveChat · updated {when}', { when: ago(d.syncedAt, t) })}</span><button className="btn sm" type="button" disabled={busy === 'sync'} onClick={sync}>{busy === 'sync' ? t('Getting…') : t('Sync now')}</button>{!showConn ? <button className="btn sm pri" type="button" disabled={!changed || !!busy} onClick={publish}>{busy === 'publish' ? t('Saving…') : changed ? t('Save') : t('Saved')}</button> : null}</> : null}</div></div>
-        <div className="sub">{t('Pair the words customers use. The bot follows your pairs to understand each question.')}</div>
+        <div className="sub">{t('Drag customer sentences into a pair. Add sub keywords to each pair and write the answer.')}</div>
         <div className="ptabs" role="tablist">
           <button type="button" role="tab" aria-selected={!showConn} onClick={() => setTab('pairs')}>{t('Pairs')}</button>
           <button type="button" role="tab" aria-selected={showConn} onClick={() => setTab('conn')}>{t('LiveChat connection')}</button>
@@ -130,18 +150,21 @@ export default function Pairing() {
                 <select id="kwsel" className="kwsel" aria-label={t('Main keyword')} value={sel} onChange={(e) => setSel(e.target.value)}>
                   {d.keywords.map((k) => <option key={k.keyword} value={k.keyword}>{k.keyword} · {k.sentences}{pairs.some((x) => x.keyword === k.keyword) ? ' ✓' : ''}</option>)}</select>
               </div>
-              <div className="pcard"><h3>{t('Words found with “{k}”', { k: sel })}</h3>
-                <div className="sub">{t('Drag a word onto a pair, or click it to start a new pair.')}</div>
-                <div className="chips">{words.length ? words.map((w) => (
-                  <span key={w.word} className={'chip' + (isNum(w.word) ? ' num' : '')} draggable role="button" tabIndex={0} aria-label={w.word}
-                    onDragStart={(e) => { e.dataTransfer.setData('text/plain', w.word); e.dataTransfer.effectAllowed = 'copy'; setDragging(true); }} onDragEnd={() => { setDragging(false); setOver(''); }} onClick={() => newPair(w.word)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') newPair(w.word); }}>{w.word}<small>{w.n}</small></span>)) : <span className="sub">{t('No words yet for this keyword.')}</span>}</div>
+              <div className="pcard"><h3>{t('Customer sentences')}</h3>
+                <div className="sub">{t('Drag a sentence into a pair, or click it to start a new pair.')}</div>
+                <input className="ssearch" aria-label={t('Search sentences')} placeholder={t('Search sentences…')} value={search} onChange={(e) => setSearch(e.target.value)} />
+                <div className="slist">{free.length ? free.map((x) => (
+                  <div key={x.id} className="srow2" draggable role="button" tabIndex={0} data-testid="sentence" aria-label={x.text}
+                    onDragStart={(e) => dragSentence(e, x.text)} onDragEnd={() => { setDragging(false); setOver(''); }} onClick={() => newPair(x.text)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') newPair(x.text); }}><span className="grip" aria-hidden>⋮⋮</span><span><Hl text={x.text} terms={terms} /></span></div>))
+                  : <span className="sub">{sents.length ? t('Every sentence here is already in a pair.') : t('No sentences yet for this keyword.')}</span>}</div>
+                <div className="sub sfoot">{t('Showing {n} of {total} · {p} in pairs', { n: free.length, total: sentTotal, p: mine.reduce((a, x) => a + x.sentences.length, 0) })}</div>
               </div>
             </div>
 
             <div className="pcard pmain">
               <div className="phd"><h3>{t('Pairs for “{k}”', { k: sel })}</h3>
-                <span className="sub">{mine.length === 1 ? t('1 pair') : t('{n} pairs', { n: mine.length })}{c ? <> · <b className="okc">{c.matched} {t('of')} {c.total}</b> {t('sentences matched')}</> : null}</span></div>
+                <span className="sub">{mine.length === 1 ? t('1 pair') : t('{n} pairs', { n: mine.length })} · <b className="okc">{mine.filter((x) => x.answer.trim()).length} {t('with an answer')}</b></span></div>
               {mine.map((x) => (
                 <div className={'pc' + (over === x.key ? ' hot' : '')} key={x.key} onDragOver={(e) => dragOver(e, x.key)} onDragLeave={() => setOver('')} onDrop={(e) => drop(e, x.key)} data-testid="pair">
                   <div className="top">
@@ -154,9 +177,18 @@ export default function Pairing() {
                     <div><div className="elabel">{t('Customer says')}</div>
                       <div className="in2">
                         <span className="chip kwmain">{x.keyword} 🔒</span>
-                        {x.words.map((w) => <span key={w} className="plus-w"><span className="plus">+</span><span className={'chip' + (isNum(w) ? ' num' : '')}>{w}<button type="button" className="x" aria-label={t('Remove {w}', { w })} onClick={() => edit((l) => l.map((y) => (y.key === x.key ? { ...y, words: y.words.filter((z) => z !== w) } : y)))}>×</button></span></span>)}
-                        <span className={'slot' + (over === x.key ? ' hot' : dragging ? ' ready' : '')}>{over === x.key || dragging ? t('Drop here') : t('+ Add word')}</span>
-                      </div></div>
+                        {x.words.map((w) => <span key={w} className="plus-w"><span className="plus">+</span><span className="chip">{w}<button type="button" className="x" aria-label={t('Remove {w}', { w })} onClick={() => edit((l) => l.map((y) => (y.key === x.key ? { ...y, words: y.words.filter((z) => z !== w) } : y)))}>×</button></span></span>)}
+                        {subKey === x.key
+                          ? <input className="subin" autoFocus aria-label={t('Sub keyword')} placeholder={t('type a word')} value={subText} onChange={(e) => setSubText(e.target.value)} onBlur={() => addSub(x.key)} onKeyDown={(e) => { if (e.key === 'Enter') addSub(x.key); if (e.key === 'Escape') { setSubKey(''); setSubText(''); } }} />
+                          : <button type="button" className="slot" onClick={() => { setSubKey(x.key); setSubText(''); }}>{t('+ Sub keyword')}</button>}
+                      </div>
+                      <div className="elabel sl">{t('Sentences in this pair')}</div>
+                      {x.sentences.map((st) => (
+                        <div className="sent2" key={st} draggable onDragStart={(e) => dragSentence(e, st)} onDragEnd={() => { setDragging(false); setOver(''); }}>
+                          <span><Hl text={st} terms={terms} /></span>
+                          <button type="button" className="x" aria-label={t('Remove sentence')} onClick={() => edit((l) => l.map((y) => (y.key === x.key ? { ...y, sentences: y.sentences.filter((z) => z !== st) } : y)))}>×</button></div>))}
+                      {over === x.key || dragging || !x.sentences.length ? <div className={'dz' + (over === x.key ? ' hot' : '')}>{over === x.key ? t('Drop here') : t('Drop a sentence here')}</div> : null}
+                    </div>
                     <div className="arr">➜</div>
                     <div><div className="elabel">{t('Bot answers')}</div>
                       <textarea className={'ans' + (x.answer ? ' has' : '')} aria-label={t('Answer for {n}', { n: nameOf(x) })} placeholder={t('Write the answer')} value={x.answer} rows={3} onChange={(e) => edit((l) => l.map((y) => (y.key === x.key ? { ...y, answer: e.target.value } : y)))} /></div>
@@ -164,8 +196,8 @@ export default function Pairing() {
                 </div>
               ))}
               <div className={'newp' + (over === 'new' ? ' hot' : '')} onDragOver={(e) => dragOver(e, 'new')} onDragLeave={() => setOver('')} onDrop={(e) => drop(e, 'new')}>
-                {t('＋ New pair: drop a word here')}<div className="sub">{t('“{k}” is added for you', { k: sel })}</div></div>
-              <div className="sub">{t('Drag a word onto a pair, or press × to take it out. A green dot means the pair has an answer.')}</div>
+                {t('＋ New pair: drop a sentence here')}<div className="sub">{t('“{k}” is added as the main keyword', { k: sel })}</div></div>
+              <div className="sub">{t('Drag a sentence onto a pair, or press × to take it out. A green dot means the pair has an answer.')}</div>
             </div>
           </div>
 

@@ -4,11 +4,11 @@ import type { RowDataPacket } from 'mysql2/promise';
 import type { Pool } from '../db/pool';
 import { Tenants, tbl } from '../db/tenants';
 import { FeedError } from '../feed/client';
-import { coverage, publish, revert, readConnection, readPairs, saveConnection, saveDraft, spellingsMap, syncFeed, type FetchFn } from '../feed/store';
+import { coverage, listSentences, publish, revert, readConnection, readPairs, saveConnection, saveDraft, spellingsMap, syncFeed, type FetchFn } from '../feed/store';
 import { bestPair, type Pair } from '../feed/words';
 
 const q = async <T extends RowDataPacket = RowDataPacket>(pool: Pool, sql: string, p: unknown[] = []) => (await pool.query<T[]>(sql, p))[0];
-const same = (a: Pair[], b: Pair[]) => JSON.stringify(a.map((p) => [p.keyword, p.name, p.words, p.answer])) === JSON.stringify(b.map((p) => [p.keyword, p.name, p.words, p.answer]));
+const same = (a: Pair[], b: Pair[]) => JSON.stringify(a.map((p) => [p.keyword, p.name, p.words, p.answer, p.sentences ?? []])) === JSON.stringify(b.map((p) => [p.keyword, p.name, p.words, p.answer, p.sentences ?? []]));
 
 /** The Keywords pairing page: the keywords LiveChat reports, the pairs staff make, and publishing them so the bot answers by them. */
 export function pairingRoutes(app: FastifyInstance, ctx: { pool: Pool; fetchFn?: FetchFn }) {
@@ -33,6 +33,12 @@ export function pairingRoutes(app: FastifyInstance, ctx: { pool: Pool; fetchFn?:
       connection: { configured: conn.configured, baseUrl: conn.baseUrl, last4: conn.last4 }, keywords, words, pairs, coverage: await coverage(pool, t.db, pairs),
       syncedAt: meta.synced_at ?? null, publishedAt: meta.published_at ?? null, livePairs: live.length, changed: !same(pairs, live),
     };
+  });
+
+  /** The customer sentences of one keyword (newest first) for the list on the left. */
+  app.get<{ Querystring: { merchant: string; keyword?: string; q?: string } }>('/api/admin/pairing/sentences', async (req, reply) => {
+    const code = String(req.query.merchant ?? ''), t = await tenantOf(req, reply, code); if (!t) return;
+    return listSentences(pool, t.db, String(req.query.keyword ?? '').toLowerCase(), String(req.query.q ?? '').trim().slice(0, 100));
   });
 
   app.post<{ Body: { merchant?: string; pairs?: Partial<Pair>[] } }>('/api/admin/pairing/pairs', async (req, reply) => {

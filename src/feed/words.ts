@@ -47,7 +47,7 @@ export function subWords(sentences: string[], main: string, spellings: string[],
   return keep;
 }
 
-export interface Pair { id: number; keyword: string; name: string; words: string[]; answer: string | null }
+export interface Pair { id: number; keyword: string; name: string; words: string[]; answer: string | null; sentences?: string[] }
 
 /** Does the sentence fit the pair? The main keyword (or one of its spellings) and every word of the pair must be in it. */
 export function fits(sentence: string, pair: Pair, spellings: string[]): boolean {
@@ -58,6 +58,9 @@ export function fits(sentence: string, pair: Pair, spellings: string[]): boolean
 
 /** The pair that fits best: the one with the most keywords wins; on a tie the earlier one in the list. */
 export function bestPair(sentence: string, pairs: Pair[], spellingsOf: (keyword: string) => string[]): Pair | null {
+  const same = phraseOf(tokens(sentence));                                      // a sentence staff paired, word for word, goes to that pair first
+  const exact = pairs.find((p) => same && (p.sentences ?? []).some((x) => phraseOf(tokens(x)) === same));
+  if (exact) return exact;
   let best: Pair | null = null;
   for (const p of pairs) if (fits(sentence, p, spellingsOf(p.keyword)) && (!best || p.words.length > best.words.length)) best = p;
   return best;

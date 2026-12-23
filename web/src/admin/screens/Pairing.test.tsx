@@ -9,12 +9,14 @@ vi.mock('../../lib/api', () => ({
   api: vi.fn(async (path: string, body?: unknown) => {
     calls.push({ path, body });
     if (path.startsWith('/api/admin/pairing?')) return page;
+    if (path.startsWith('/api/admin/pairing/sentences')) return { sentences: SENTS, total: 13 };
     if (path === '/api/admin/pairing/pairs') { const pairs = (body as { pairs: unknown[] }).pairs; return { pairs, coverage: { deposit: { matched: 4, total: 13 } }, changed: true }; }
     if (path === '/api/admin/pairing/publish') { page = { ...page, changed: false, livePairs: 1 }; return { live: 1 }; }
     if (path === '/api/admin/pairing/test') return { draft: { name: 'How to deposit', keyword: 'deposit', words: ['how'], answer: 'Pick a bank.' }, live: null };
     return {};
   }),
 }));
+const SENTS = [{ id: 3, text: 'how to deposit 100 sgd?' }, { id: 2, text: 'deposit not in since morning' }, { id: 1, text: 'depo how long' }];
 const toast = vi.fn();
 vi.mock('../store', () => ({ usePanel: () => ({ merchant: 'A', M: { name: 'EU9 SG' }, isAdmin: true, toast }) }));
 import Pairing from './Pairing';
@@ -31,27 +33,32 @@ beforeEach(() => { calls.length = 0; page = PAGE(); toast.mockClear(); });
 afterEach(cleanup);
 
 describe('Keyword pairing page', () => {
-  it('shows the keywords from LiveChat and the words found with the chosen one', async () => {
+  it('shows the keywords in a drop-down and the customer sentences of the chosen one, with the main keyword in bold', async () => {
     view();
     expect(((await screen.findByRole('combobox', { name: 'Main keyword' })) as HTMLSelectElement).value).toBe('deposit');
-    expect(screen.getByRole('button', { name: 'how long' })).toBeTruthy();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Main keyword' }), { target: { value: 'withdraw' } });
-    expect(await screen.findByText(/No words yet/)).toBeTruthy();
+    expect((await screen.findAllByTestId('sentence')).length).toBe(3);
+    expect(screen.getByLabelText('how to deposit 100 sgd?').querySelector('em.hl')!.textContent).toBe('deposit');
+    expect(screen.getByLabelText('depo how long').querySelector('em.hl')!.textContent).toBe('depo');            // a spelling of the main keyword too
+    fireEvent.change(screen.getByLabelText('Search sentences'), { target: { value: 'not in' } });
+    await waitFor(() => expect(calls.some((c) => c.path.includes('q=not%20in'))).toBe(true));
   });
 
-  it('dropping a word on "New pair" makes a pair with the main keyword locked in; dropping another word on it adds to it; × takes it out', async () => {
-    view(); await screen.findByRole('button', { name: 'how' });
-    fireEvent.drop(screen.getByText(/New pair: drop a word here/).closest('.newp')!, dt('how'));
+  it('dropping a sentence on "New pair" makes a pair with the main keyword locked in and the sentence gone from the list; sub keywords are typed; a sentence can be dragged into a second pair; × takes it out', async () => {
+    view(); await screen.findAllByTestId('sentence');
+    fireEvent.drop(screen.getByText(/New pair: drop a sentence here/).closest('.newp')!, dt('how to deposit 100 sgd?'));
     const card = (await screen.findByTestId('pair'));
-    expect(card.textContent).toContain('deposit'); expect(card.textContent).toContain('how');
-    expect(screen.getByLabelText('Answer for Deposit how')).toBeTruthy();
-    fireEvent.drop(card, dt('[amount]'));
-    expect(card.textContent).toContain('[amount]');
-    fireEvent.click(screen.getByRole('button', { name: 'Remove [amount]' }));
-    expect(card.textContent).not.toContain('[amount]');
+    expect(card.textContent).toContain('deposit'); expect(card.textContent).toContain('how to deposit 100 sgd?');
+    expect(screen.getAllByTestId('sentence').length).toBe(2);                                                     // paired sentences leave the list
+    fireEvent.click(screen.getByRole('button', { name: '+ Sub keyword' }));
+    const input = screen.getByLabelText('Sub keyword'); fireEvent.change(input, { target: { value: 'How' } }); fireEvent.keyDown(input, { key: 'Enter' });
+    expect(card.textContent).toContain('how');
+    fireEvent.drop(screen.getByText(/New pair: drop a sentence here/).closest('.newp')!, dt('how to deposit 100 sgd?'));     // the same sentence in a second pair
+    expect((await screen.findAllByTestId('pair')).length).toBe(2);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove sentence' })[0]);
+    expect(screen.getAllByTestId('sentence').length).toBe(2);                                                     // still in the other pair
     await waitFor(() => expect(calls.some((c) => c.path === '/api/admin/pairing/pairs')).toBe(true), { timeout: 2000 });
-    const saved = calls.filter((c) => c.path === '/api/admin/pairing/pairs').pop()!.body as { pairs: { keyword: string; words: string[] }[] };
-    expect(saved.pairs[0]).toMatchObject({ keyword: 'deposit', words: ['how'] });
+    const saved = calls.filter((c) => c.path === '/api/admin/pairing/pairs').pop()!.body as { pairs: { keyword: string; words: string[]; sentences: string[] }[] };
+    expect(saved.pairs[0]).toMatchObject({ keyword: 'deposit', words: ['how'], sentences: [] }); expect(saved.pairs[1]).toMatchObject({ words: [], sentences: ['how to deposit 100 sgd?'] });
   });
 
   it('Save makes the pairs live; staff then see it live', async () => {

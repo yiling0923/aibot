@@ -114,3 +114,20 @@
 .pairing .pc .top .tools{pointer-events:auto}
 .pairing .pc .top .dotp{position:absolute;left:14px;top:9px}
 .pairing .pc .pbody{padding:12px 12px 12px 32px}
+
+/* ---- sentence flow: customer sentences on the left, dragged into pairs ---- */
+.pairing em.hl{font-style:normal;font-weight:800;color:var(--pb);background:#e3edfd;border-radius:4px;padding:0 3px}
+.pairing .ssearch{width:100%;margin:8px 0;padding:7px 10px;border:1px solid var(--pfield);border-radius:8px;font:inherit}
+.pairing .ssearch:focus{border-color:var(--pb);outline:0;box-shadow:0 0 0 3px rgba(31,111,224,.14)}
+.pairing .slist{display:grid;gap:6px;max-height:460px;overflow-y:auto;padding-right:2px}
+.pairing .srow2{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--pline);border-radius:10px;padding:8px 10px;background:#fff;cursor:grab;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.pairing .srow2:hover{border-color:var(--pb);box-shadow:0 0 0 3px rgba(31,111,224,.08)}
+.pairing .srow2 .grip{flex:none;white-space:nowrap;color:#9aa8bd;letter-spacing:-2px;font-weight:700;margin-top:1px;user-select:none}
+.pairing .sfoot{margin-top:8px;text-align:center}
+.pairing .elabel.sl{margin-top:12px}
+.pairing .sent2{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;background:#f7f9fc;border:1px solid #e6ecf5;border-radius:8px;padding:6px 9px;margin-top:6px;cursor:grab;font-size:13px;overflow-wrap:anywhere}
+.pairing .sent2 .x{border:0;background:none;color:#7a8aa3;cursor:pointer;font-size:15px;line-height:1;padding:0 2px}
+.pairing .dz{border:1.5px dashed #9fbdf0;border-radius:10px;background:#f7faff;color:#6b7c95;text-align:center;padding:9px;margin-top:6px;font-size:12.5px}
+.pairing .dz.hot{border:2px solid var(--pb);background:#eaf2ff;color:var(--pb);font-weight:700}
+.pairing button.slot{cursor:pointer;font:inherit;font-size:12.5px;font-weight:600}
+.pairing .subin{width:130px;padding:3px 10px;border:1.5px solid var(--pb);border-radius:99px;font:inherit;font-size:12.5px;outline:0;box-shadow:0 0 0 3px rgba(31,111,224,.14)}

@@ -136,4 +136,19 @@ describe.skipIf(!reachable)('keyword pairing: sync, pairs, publish, and the bot 
     const page = (await as(staff, 'GET', '/api/admin/pairing?merchant=MERCH_A')).json();
     expect(page.changed).toBe(false); expect(page.pairs[0].name).toBe('How to deposit');
   });
+  it('lists the saved customer sentences newest first (with search), and a pair keeps the sentences dragged into it; an exact paired sentence goes to its pair', async () => {
+    const list = (await as(staff, 'GET', '/api/admin/pairing/sentences?merchant=MERCH_A&keyword=deposit')).json();
+    expect(list.total).toBe(SENTENCES.length); expect(list.sentences.length).toBe(SENTENCES.length);
+    expect(list.sentences[0].id).toBeGreaterThan(list.sentences[list.sentences.length - 1].id);                 // newest first
+    const found = (await as(staff, 'GET', '/api/admin/pairing/sentences?merchant=MERCH_A&keyword=deposit&q=how')).json();
+    expect(found.sentences.length).toBeGreaterThan(0); expect(found.sentences.every((x: { text: string }) => /how/i.test(x.text))).toBe(true);
+    expect((await as(staff, 'GET', '/api/admin/pairing/sentences?merchant=MERCH_B&keyword=deposit')).statusCode).toBe(403);
+    const one = list.sentences[0].text as string;
+    await as(staff, 'POST', '/api/admin/pairing/pairs', { merchant: 'MERCH_A', pairs: [{ keyword: 'deposit', name: 'Only sentences', words: [], sentences: [one, one, ' '], answer: 'Exact answer.' }] });
+    const page = (await as(staff, 'GET', '/api/admin/pairing?merchant=MERCH_A')).json();
+    expect(page.pairs[0].words).toEqual([]); expect(page.pairs[0].sentences).toEqual([one]);                       // no sub keyword needed; duplicates and blanks left out
+    const t = (await as(staff, 'POST', '/api/admin/pairing/test', { merchant: 'MERCH_A', text: one })).json();
+    expect(t.draft.name).toBe('Only sentences');
+    await as(staff, 'POST', '/api/admin/pairing/revert', { merchant: 'MERCH_A' });
+  });
 });

@@ -62,23 +62,24 @@ const cleanPair = (p: Partial<Pair>, i: number) => ({
   keyword: String(p.keyword ?? '').trim().toLowerCase().slice(0, 80), name: String(p.name ?? '').trim().slice(0, 120) || 'New pair',
   words: [...new Set((Array.isArray(p.words) ? p.words : []).map((w) => String(w).trim().toLowerCase().slice(0, 80)).filter(Boolean))].slice(0, 6),
   answer: p.answer ? String(p.answer).trim().slice(0, 2000) || null : null, position: i,
+  sentences: [...new Set((Array.isArray(p.sentences) ? p.sentences : []).map((x) => String(x).trim().slice(0, 1000)).filter(Boolean))].slice(0, 100),
 });
 
 export async function readPairs(pool: Pool, db: string, live = false): Promise<Pair[]> {
-  const rows = await q(pool, `SELECT id, keyword, name, words, answer FROM ${tbl(db, live ? 'kw_pairs_live' : 'kw_pairs')} ORDER BY position, id`);
-  return rows.map((r) => ({ id: Number(r.id), keyword: r.keyword, name: r.name, words: json<string[]>(r.words, []), answer: r.answer ?? null }));
+  const rows = await q(pool, `SELECT id, keyword, name, words, answer, sentences FROM ${tbl(db, live ? 'kw_pairs_live' : 'kw_pairs')} ORDER BY position, id`);
+  return rows.map((r) => ({ id: Number(r.id), keyword: r.keyword, name: r.name, words: json<string[]>(r.words, []), answer: r.answer ?? null, sentences: json<string[]>(r.sentences, []) }));
 }
 /** Saves the whole draft list (what the page shows). Pairs with no words are not pairs yet and are left out. */
 export async function saveDraft(pool: Pool, db: string, pairs: Partial<Pair>[]): Promise<Pair[]> {
-  const T = tbl(db, 'kw_pairs'), list = pairs.map(cleanPair).filter((p) => p.keyword && p.words.length);
+  const T = tbl(db, 'kw_pairs'), list = pairs.map(cleanPair).filter((p) => p.keyword && (p.words.length || p.sentences.length));
   await pool.query(`DELETE FROM ${T}`);
-  for (const p of list) await pool.query(`INSERT INTO ${T}(keyword, name, words, answer, position) VALUES(?,?,?,?,?)`, [p.keyword, p.name, JSON.stringify(p.words), p.answer, p.position]);
+  for (const p of list) await pool.query(`INSERT INTO ${T}(keyword, name, words, answer, position, sentences) VALUES(?,?,?,?,?,?)`, [p.keyword, p.name, JSON.stringify(p.words), p.answer, p.position, JSON.stringify(p.sentences)]);
   return readPairs(pool, db);
 }
 export async function publish(pool: Pool, db: string): Promise<number> {
   const live = tbl(db, 'kw_pairs_live');
   await pool.query(`DELETE FROM ${live}`);
-  await pool.query(`INSERT INTO ${live}(id, keyword, name, words, answer, position) SELECT id, keyword, name, words, answer, position FROM ${tbl(db, 'kw_pairs')}`);
+  await pool.query(`INSERT INTO ${live}(id, keyword, name, words, answer, position, sentences) SELECT id, keyword, name, words, answer, position, sentences FROM ${tbl(db, 'kw_pairs')}`);
   await pool.query(`INSERT INTO ${tbl(db, 'kw_meta')}(k, v) VALUES('published_at', NOW()) ON DUPLICATE KEY UPDATE v = NOW()`);
   return (await readPairs(pool, db, true)).length;
 }
@@ -87,7 +88,7 @@ export async function publish(pool: Pool, db: string): Promise<number> {
 export async function revert(pool: Pool, db: string): Promise<number> {
   const draft = tbl(db, 'kw_pairs');
   await pool.query(`DELETE FROM ${draft}`);
-  await pool.query(`INSERT INTO ${draft}(keyword, name, words, answer, position) SELECT keyword, name, words, answer, position FROM ${tbl(db, 'kw_pairs_live')}`);
+  await pool.query(`INSERT INTO ${draft}(keyword, name, words, answer, position, sentences) SELECT keyword, name, words, answer, position, sentences FROM ${tbl(db, 'kw_pairs_live')}`);
   return (await readPairs(pool, db)).length;
 }
 
@@ -111,4 +112,13 @@ export async function coverage(pool: Pool, db: string, pairs: Pair[]): Promise<R
     if (pairs.some((p) => p.keyword === r.keyword && fits(String(r.text), p, sp.get(p.keyword) ?? []))) o.matched++;
   }
   return out;
+}
+
+/** The saved customer sentences of one keyword, newest first, for the left list of the page. */
+export async function listSentences(pool: Pool, db: string, keyword: string, search = '', limit = 300): Promise<{ sentences: { id: number; text: string }[]; total: number }> {
+  const S = tbl(db, 'kw_feed_sentences'), like = '%' + search.replace(/[\\%_]/g, (m) => '\\' + m) + '%';
+  const where = search ? 'keyword = ? AND text LIKE ?' : 'keyword = ?', args = search ? [keyword, like] : [keyword];
+  const rows = await q(pool, `SELECT message_id, text FROM ${S} WHERE ${where} ORDER BY sent_at DESC, message_id DESC LIMIT ${Math.max(1, Math.min(500, Math.floor(limit)))}`, args);
+  const [c] = await q(pool, `SELECT COUNT(*) AS n FROM ${S} WHERE ${where}`, args);
+  return { sentences: rows.map((r) => ({ id: Number(r.message_id), text: String(r.text) })), total: Number(c?.n ?? 0) };
 }
