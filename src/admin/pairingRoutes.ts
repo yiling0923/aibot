@@ -1,0 +1,70 @@
+import type { FastifyInstance } from 'fastify';
+import '../auth/types';
+import type { RowDataPacket } from 'mysql2/promise';
+import type { Pool } from '../db/pool';
+import { Tenants, tbl } from '../db/tenants';
+import { FeedError } from '../feed/client';
+import { coverage, publish, readConnection, readPairs, saveConnection, saveDraft, spellingsMap, syncFeed, type FetchFn } from '../feed/store';
+import { bestPair, type Pair } from '../feed/words';
+
+const q = async <T extends RowDataPacket = RowDataPacket>(pool: Pool, sql: string, p: unknown[] = []) => (await pool.query<T[]>(sql, p))[0];
+const same = (a: Pair[], b: Pair[]) => JSON.stringify(a.map((p) => [p.keyword, p.name, p.words, p.answer])) === JSON.stringify(b.map((p) => [p.keyword, p.name, p.words, p.answer]));
+
+/** The Keywords pairing page: the keywords LiveChat reports, the pairs staff make, and publishing them so the bot answers by them. */
+export function pairingRoutes(app: FastifyInstance, ctx: { pool: Pool; fetchFn?: FetchFn }) {
+  const { pool } = ctx;
+  const may = (req: { user?: { role: string; merchant?: string | null } }, code: string) => req.user?.role === 'admin' || (req.user?.merchant ?? null) === code;
+  const tenantOf = async (req: { user?: { role: string; merchant?: string | null } }, reply: { code: (n: number) => { send: (b: unknown) => unknown } }, code: string) => {
+    if (!may(req, code)) { reply.code(403).send({ error: 'You cannot use this merchant.' }); return null; }
+    const t = await new Tenants(pool).get(code); if (!t) { reply.code(404).send({ error: 'There is no such merchant.' }); return null; }
+    return t;
+  };
+
+  app.get<{ Querystring: { merchant: string } }>('/api/admin/pairing', async (req, reply) => {
+    const code = String(req.query.merchant ?? ''), t = await tenantOf(req, reply, code); if (!t) return;
+    const conn = await readConnection(pool, code);
+    const keywords = (await q(pool, `SELECT keyword, spellings, sentences, chats, customers, occurrences FROM ${tbl(t.db, 'kw_feed_keywords')} ORDER BY sentences DESC`))
+      .map((r) => ({ keyword: r.keyword, spellings: typeof r.spellings === 'string' ? JSON.parse(r.spellings) : r.spellings ?? [], sentences: Number(r.sentences), chats: Number(r.chats), customers: Number(r.customers) }));
+    const words: Record<string, { word: string; n: number }[]> = {};
+    for (const r of await q(pool, `SELECT keyword, word, n FROM ${tbl(t.db, 'kw_feed_words')} ORDER BY n DESC`)) (words[r.keyword] ??= []).push({ word: r.word, n: Number(r.n) });
+    const pairs = await readPairs(pool, t.db), live = await readPairs(pool, t.db, true);
+    const meta = Object.fromEntries((await q(pool, `SELECT k, DATE_FORMAT(v, '%Y-%m-%dT%H:%i:%sZ') AS v FROM ${tbl(t.db, 'kw_meta')}`)).map((r) => [r.k, r.v]));
+    return {
+      connection: { configured: conn.configured, baseUrl: conn.baseUrl, last4: conn.last4 }, keywords, words, pairs, coverage: await coverage(pool, t.db, pairs),
+      syncedAt: meta.synced_at ?? null, publishedAt: meta.published_at ?? null, livePairs: live.length, changed: !same(pairs, live),
+    };
+  });
+
+  app.put<{ Body: { merchant?: string; pairs?: Partial<Pair>[] } }>('/api/admin/pairing/pairs', async (req, reply) => {
+    const code = String(req.body?.merchant ?? ''), t = await tenantOf(req, reply, code); if (!t) return;
+    const pairs = await saveDraft(pool, t.db, Array.isArray(req.body?.pairs) ? req.body.pairs : []);
+    return { pairs, coverage: await coverage(pool, t.db, pairs), changed: !same(pairs, await readPairs(pool, t.db, true)) };
+  });
+
+  app.post<{ Body: { merchant?: string } }>('/api/admin/pairing/publish', async (req, reply) => {
+    const code = String(req.body?.merchant ?? ''), t = await tenantOf(req, reply, code); if (!t) return;
+    return { live: await publish(pool, t.db) };
+  });
+
+  app.post<{ Body: { merchant?: string } }>('/api/admin/pairing/sync', async (req, reply) => {
+    const code = String(req.body?.merchant ?? ''), t = await tenantOf(req, reply, code); if (!t) return;
+    try { return await syncFeed(pool, code, ctx.fetchFn); }
+    catch (e) { return reply.code(e instanceof FeedError && e.status < 500 ? 400 : 502).send({ error: (e as Error).message }); }
+  });
+
+  app.post<{ Body: { merchant?: string; baseUrl?: string; token?: string } }>('/api/admin/pairing/connection', async (req, reply) => {
+    if (req.user?.role !== 'admin') return reply.code(403).send({ error: 'Only an admin can set the LiveChat connection.' });
+    const code = String(req.body?.merchant ?? ''), t = await tenantOf(req, reply, code); if (!t) return;
+    try { await saveConnection(pool, code, String(req.body?.baseUrl ?? ''), req.body?.token ? String(req.body.token).trim() : undefined); }
+    catch (e) { return reply.code(400).send({ error: (e as Error).message }); }
+    return { connection: { ...(await readConnection(pool, code)), token: undefined } };
+  });
+
+  /** "Try a sentence": which pair would answer it, in the draft and in what is live. */
+  app.post<{ Body: { merchant?: string; text?: string } }>('/api/admin/pairing/test', async (req, reply) => {
+    const code = String(req.body?.merchant ?? ''), t = await tenantOf(req, reply, code); if (!t) return;
+    const text = String(req.body?.text ?? '').slice(0, 500), sp = await spellingsMap(pool, t.db), of = (k: string) => sp.get(k) ?? [];
+    const draft = bestPair(text, await readPairs(pool, t.db), of), live = bestPair(text, await readPairs(pool, t.db, true), of);
+    return { draft, live };
+  });
+}
