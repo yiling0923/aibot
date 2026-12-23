@@ -147,3 +147,11 @@
 .pairing .sfoot{font-size:11.5px;margin-top:6px}
 .pairing .pside .pcard h3{font-size:14px}
 .pairing .sent2{font-size:12px;padding:4px 8px}
+
+/* search box and main keyword: darker border, smaller */
+.pairing .ssearch{border:1.5px solid #8fa0b6;padding:3px 8px;font-size:12px;margin:5px 0;border-radius:8px}
+.pairing .srow2{border-color:#b4c0d0}
+.pairing .kwsel{font-size:13px;padding:5px 9px;border:1.5px solid #8fa0b6;border-radius:8px}
+.pairing .pside .pcard:first-child{padding:9px 12px}
+.pairing .elabel{margin-bottom:4px}
+.pairing .ssearch:focus,.pairing .kwsel:focus{border-color:var(--pb)}
