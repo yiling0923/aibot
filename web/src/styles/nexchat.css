@@ -94,3 +94,36 @@ th{font-size:10.5px}
 .pagetitle{margin:0 0 4px;font-size:22px;letter-spacing:-.02em}
 .eyebrow+.pagetitle{margin-top:0}
 .form .fld>span:not(:first-child){text-transform:none;letter-spacing:0;font-size:12px;color:var(--muted);font-weight:400}
+
+/* ---- tighter: narrower menu, less space everywhere, darker borders on the fields ---- */
+:root{--field:#b4c0d0}
+.shell{grid-template-columns:208px minmax(0,1fr)}
+.shell.folded{grid-template-columns:60px minmax(0,1fr)}
+.side{padding:12px 10px;gap:10px}
+.nav{gap:8px}
+.nav .gl{padding:0 10px 3px}
+.nav button{padding:6px 10px;gap:9px}
+.side-foot{gap:8px;padding-top:10px}
+.topbar{padding:5px 18px;gap:8px}
+.main{padding:12px 18px 40px;gap:10px}
+.eyebrow{margin:0 0 -8px;font-size:12px}
+.main .card{padding:0 16px 10px}
+.main .card>.head:first-child,.main .card>h3:first-child{margin:0 -16px 8px;padding:11px 16px}
+.main .card.sub{padding:12px 16px}
+.form>*{padding:9px 0}
+.form>*:first-child{padding-top:2px}
+.srow{padding:9px 0}
+.tabs button{padding:7px 12px}
+.rptile{padding:9px 14px}.rptile b{font-size:19px}
+.ptable td{padding-top:8px;padding-bottom:8px}
+.btiles{gap:8px}
+select,input[type=text],input[type=search],input[type=number],input[type=password],input[type=email],input:not([type]),textarea{border-color:var(--field)}
+select:hover,input:hover,textarea:hover{border-color:#8fa0b6}
+select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+.brand{font-size:14px;white-space:nowrap}
+.brandwrap{gap:8px}
+.side .brandwrap{padding:0 2px}
+.whoami{gap:6px}.whoami>div{min-width:0}
+.whoami small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
+.whoami .btn{white-space:nowrap;padding:4px 9px;flex:none}
+.brand{font-size:13px;letter-spacing:-.02em}.sidetoggle{width:26px;height:26px}
