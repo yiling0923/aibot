@@ -81,11 +81,18 @@ export default function Pairing() {
     edit((l) => l.map((x) => (x.key === key && !x.words.some((z) => wordOf(z).text === w) && x.keyword !== w ? { ...x, words: [...x.words, w] } : x)));
   };
   const setPos = (key: string, w: string, pos: string) => edit((l) => l.map((y) => (y.key === key ? { ...y, words: y.words.map((z) => (z === w ? (pos === 'before' ? '<' : pos === 'after' ? '>' : '') + wordOf(z).text : z)) } : y)));
-  const subChip = (x: Pair, w: string) => { const { text, pos } = wordOf(w); return (
-    <span key={w} className="plus-w"><span className="plus">+</span><span className="chip">
-      <select className="posel" aria-label={t('Where is {w}', { w: text })} title={t('Where this word must be, compared with the main keyword')} value={pos} onChange={(e) => setPos(x.key, w, e.target.value)}>
-        <option value="any">{t('any')}</option><option value="before">{t('before')}</option><option value="after">{t('after')}</option></select>
-      {text}<button type="button" className="x" aria-label={t('Remove {w}', { w: text })} onClick={() => edit((l) => l.map((y) => (y.key === x.key ? { ...y, words: y.words.filter((z) => z !== w) } : y)))}>×</button></span></span>); };
+  const [posOpen, setPosOpen] = useState('');
+  const POS = [['any', 'Anywhere', 'The word can be on either side of the main keyword'], ['before', 'Before the main keyword', 'Like “how to” deposit'], ['after', 'After the main keyword', 'Like deposit “how”']] as const;
+  const subChip = (x: Pair, w: string) => { const { text, pos } = wordOf(w), id = x.key + '|' + w; return (
+    <span key={w} className="plus-w"><span className="plus">+</span><span className={'chip subc' + (pos !== 'any' ? ' placed' : '')}>
+      <button type="button" className="posbtn" aria-label={t('Where is {w}', { w: text })} aria-haspopup="menu" aria-expanded={posOpen === id} title={t('Where this word must be, compared with the main keyword')} onClick={() => setPosOpen(posOpen === id ? '' : id)}>
+        {pos === 'before' ? '⇤' : pos === 'after' ? '⇥' : '↔'}{pos !== 'any' ? <span>{t(pos)}</span> : null}</button>
+      {text}<button type="button" className="x" aria-label={t('Remove {w}', { w: text })} onClick={() => edit((l) => l.map((y) => (y.key === x.key ? { ...y, words: y.words.filter((z) => z !== w) } : y)))}>×</button>
+      {posOpen === id ? <><span className="posshade" onClick={() => setPosOpen('')} />
+        <span className="posmenu" role="menu">{POS.map(([v, label, hint]) => (
+          <button key={v} type="button" role="menuitemradio" aria-checked={pos === v} className={pos === v ? 'on' : ''} onClick={() => { setPos(x.key, w, v); setPosOpen(''); }}>
+            <b>{t(label)}</b><small>{t(hint)}</small></button>))}</span></> : null}
+    </span></span>); };
   const dragSentence = (e: React.DragEvent, text: string) => { e.dataTransfer.setData('text/plain', text); e.dataTransfer.effectAllowed = 'copy'; setDragging(true); };
   const drop = (e: React.DragEvent, key: string | 'new') => {
     e.preventDefault(); setOver(''); setDragging(false); const w = e.dataTransfer.getData('text/plain'); if (!w) return;

@@ -54,7 +54,7 @@ describe('Keyword pairing page', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Sub keyword' }));
     const input = screen.getByLabelText('Sub keyword'); fireEvent.change(input, { target: { value: 'How' } }); fireEvent.keyDown(input, { key: 'Enter' });
     expect(card.textContent).toContain('how');
-    fireEvent.change(screen.getByLabelText('Where is how'), { target: { value: 'before' } });                      // the sub keyword must stand before the main keyword
+    fireEvent.click(screen.getByLabelText('Where is how')); fireEvent.click(screen.getByRole('menuitemradio', { name: /Before the main keyword/ }));                      // the sub keyword must stand before the main keyword
     await waitFor(() => expect(card.textContent).toMatch(/how.*deposit/i));
     fireEvent.drop(screen.getByText(/New pair: drop a sentence here/).closest('.newp')!, dt('how to deposit 100 sgd?'));     // the same sentence in a second pair
     expect((await screen.findAllByTestId('pair')).length).toBe(2);

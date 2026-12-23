@@ -189,5 +189,13 @@
 
 .pairing .tryhits{display:flex;flex-direction:column;gap:4px}
 
-.pairing .chip .posel{appearance:none;-webkit-appearance:none;border:0;background:#eef3fb;color:#1f5fcc;border-radius:99px;font:inherit;font-size:11px;font-weight:700;padding:1px 4px;cursor:pointer}
-.pairing .chip .posel:hover{background:#dbe6fb}
+.pairing .chip.subc{position:relative}
+.pairing .chip .posbtn{display:inline-flex;align-items:center;gap:4px;border:0;background:#eef3fb;color:#1f5fcc;border-radius:99px;font:inherit;font-size:11px;font-weight:700;padding:1px 7px;cursor:pointer}
+.pairing .chip .posbtn:hover{background:#dbe6fb}.pairing .chip.placed .posbtn{background:#1f6fe0;color:#fff}
+.pairing .posshade{position:fixed;inset:0;z-index:30;cursor:default}
+.pairing .posmenu{position:absolute;left:0;top:calc(100% + 6px);z-index:31;min-width:230px;background:#fff;border:1px solid #cfd9ea;border-radius:12px;box-shadow:0 10px 28px rgba(31,50,90,.18);padding:5px;display:flex;flex-direction:column;gap:2px;cursor:default}
+.pairing .posmenu button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:0;background:none;border-radius:8px;padding:7px 10px;cursor:pointer;font:inherit;color:#1c2a3d}
+.pairing .posmenu button b{font-size:12.5px}.pairing .posmenu button small{font-size:11px;color:#6b7a90;font-weight:400}
+.pairing .posmenu button:hover{background:#f1f5fc}.pairing .posmenu button.on{background:#e8f0fe}.pairing .posmenu button.on b{color:#1f5fcc}
+
+.pairing .pc:has(.posmenu){overflow:visible}
