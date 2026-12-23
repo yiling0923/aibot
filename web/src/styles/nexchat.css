@@ -164,3 +164,9 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;box
 
 
 .rcol{display:flex;flex-direction:column;gap:14px}.rcol>.card{margin:0}
+/* Merchant settings: darker lines (cards, dividers, fields) */
+.repl .card{border-color:#b4c0d3}
+.repl .card>.head:first-child,.repl .card>h3:first-child{border-bottom-color:#c3cddc}
+.repl .form>*,.repl .form .full,.repl .rrow,.repl .srow,.repl .srow-last{border-top-color:#cfd8e5}
+.repl input:not([type=range]):not([type=checkbox]),.repl select,.repl textarea{border:1px solid #8d9bb2!important}
+.repl .seg{box-shadow:inset 0 0 0 1px #b4c0d3}
