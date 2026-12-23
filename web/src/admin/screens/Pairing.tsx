@@ -86,8 +86,8 @@ export default function Pairing() {
   const subChip = (x: Pair, w: string) => { const { text, pos } = wordOf(w), id = x.key + '|' + w; return (
     <span key={w} className="plus-w"><span className="plus">+</span><span className={'chip subc' + (pos !== 'any' ? ' placed' : '')}>
       <button type="button" className="posbtn" aria-label={t('Where is {w}', { w: text })} aria-haspopup="menu" aria-expanded={posOpen === id} title={t('Where this word must be, compared with the main keyword')} onClick={() => setPosOpen(posOpen === id ? '' : id)}>
-        {pos === 'before' ? '⇤' : pos === 'after' ? '⇥' : '↔'}{pos !== 'any' ? <span>{t(pos)}</span> : null}</button>
-      {text}<button type="button" className="x" aria-label={t('Remove {w}', { w: text })} onClick={() => edit((l) => l.map((y) => (y.key === x.key ? { ...y, words: y.words.filter((z) => z !== w) } : y)))}>×</button>
+        <span className="pw">{text}</span>{pos !== 'any' ? <em>{t(pos)}</em> : null}<i aria-hidden="true">▾</i></button>
+      <button type="button" className="x" aria-label={t('Remove {w}', { w: text })} onClick={() => edit((l) => l.map((y) => (y.key === x.key ? { ...y, words: y.words.filter((z) => z !== w) } : y)))}>×</button>
       {posOpen === id ? <><span className="posshade" onClick={() => setPosOpen('')} />
         <span className="posmenu" role="menu">{POS.map(([v, label, hint]) => (
           <button key={v} type="button" role="menuitemradio" aria-checked={pos === v} className={pos === v ? 'on' : ''} onClick={() => { setPos(x.key, w, v); setPosOpen(''); }}>
