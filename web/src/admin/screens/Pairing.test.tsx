@@ -13,6 +13,7 @@ vi.mock('../../lib/api', () => ({
     if (path === '/api/admin/pairing/pairs') { const pairs = (body as { pairs: unknown[] }).pairs; return { pairs, coverage: { deposit: { matched: 4, total: 13 } }, changed: true }; }
     if (path.endsWith('/mode')) { page = { ...page, botMode: 'answering' }; return { ok: true }; }
     if (path === '/api/admin/pairing/publish') { page = { ...page, changed: false, livePairs: 1 }; return { live: 1 }; }
+    if (path === '/api/admin/pairing/chat') return { answer: 'Pick a bank.', decision: 'answer' };
     if (path === '/api/admin/pairing/test') return { draft: { name: 'How to deposit', keyword: 'deposit', words: ['how'], answer: 'Pick a bank.' }, live: null };
     return {};
   }),
@@ -85,6 +86,7 @@ describe('Keyword pairing page', () => {
     view(); const input = await screen.findByLabelText('Try a sentence');
     fireEvent.change(input, { target: { value: 'depo how' } }); fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     expect(await screen.findByText('How to deposit')).toBeTruthy();
+    expect(await screen.findByText('Pick a bank.')).toBeTruthy();                                              // and what the bot really answers
   });
   it('tells an admin the bot is silent (listening) and turns answering on with one button', async () => {
     page = PAGE({ botMode: 'listening' });

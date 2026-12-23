@@ -157,6 +157,9 @@ describe.skipIf(!reachable)('keyword pairing: sync, pairs, publish, and the bot 
     await as(staff, 'POST', '/api/admin/pairing/publish', { merchant: 'MERCH_A' });
     const r = (await ask('help me deposit my daily', 'p-e')).json();
     expect(r.answer).toBe('Only keyword answer.'); expect(r.decision).toBe('answer');
+    const chat = (await as(staff, 'POST', '/api/admin/pairing/chat', { merchant: 'MERCH_A', text: 'help me deposit my daily', session: 'pair-test-1' })).json();   // the test chat inside the page
+    expect(chat.answer).toBe('Only keyword answer.');
+    expect((await as(staff, 'POST', '/api/admin/pairing/chat', { merchant: 'MERCH_B', text: 'hi' })).statusCode).toBe(403);
     await as(staff, 'POST', '/api/admin/pairing/revert', { merchant: 'MERCH_A' });
   });
 });

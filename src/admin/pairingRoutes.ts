@@ -3,6 +3,9 @@ import '../auth/types';
 import type { RowDataPacket } from 'mysql2/promise';
 import type { Pool } from '../db/pool';
 import { Tenants, tbl } from '../db/tenants';
+import { ask, AskError } from '../connector/ask';
+import type { Bot } from '../bot/responder';
+import type { Store } from '../bot/store';
 import { FeedError } from '../feed/client';
 import { coverage, listSentences, publish, revert, readConnection, readPairs, saveConnection, saveDraft, spellingsMap, syncFeed, type FetchFn } from '../feed/store';
 import { bestPair, type Pair } from '../feed/words';
@@ -11,7 +14,7 @@ const q = async <T extends RowDataPacket = RowDataPacket>(pool: Pool, sql: strin
 const same = (a: Pair[], b: Pair[]) => JSON.stringify(a.map((p) => [p.keyword, p.name, p.words, p.answer, p.sentences ?? []])) === JSON.stringify(b.map((p) => [p.keyword, p.name, p.words, p.answer, p.sentences ?? []]));
 
 /** The Keywords pairing page: the keywords LiveChat reports, the pairs staff make, and publishing them so the bot answers by them. */
-export function pairingRoutes(app: FastifyInstance, ctx: { pool: Pool; fetchFn?: FetchFn }) {
+export function pairingRoutes(app: FastifyInstance, ctx: { pool: Pool; fetchFn?: FetchFn; getBot?: () => Promise<Bot>; store?: Store; timeoutMs?: number }) {
   const { pool } = ctx;
   const may = (req: { user?: { role: string; merchant?: string | null } }, code: string) => req.user?.role === 'admin' || (req.user?.merchant ?? null) === code;
   const tenantOf = async (req: { user?: { role: string; merchant?: string | null } }, reply: { code: (n: number) => { send: (b: unknown) => unknown } }, code: string) => {
@@ -79,5 +82,15 @@ export function pairingRoutes(app: FastifyInstance, ctx: { pool: Pool; fetchFn?:
     const text = String(req.body?.text ?? '').slice(0, 500), sp = await spellingsMap(pool, t.db), of = (k: string) => sp.get(k) ?? [];
     const draft = bestPair(text, await readPairs(pool, t.db), of), live = bestPair(text, await readPairs(pool, t.db, true), of);
     return { draft, live };
+  });
+  /** "Test chat": asks this merchant's bot one question exactly as LiveChat would (same code, saved as a test chat), so no LiveChat is needed. */
+  app.post<{ Body: { merchant?: string; text?: string; session?: string } }>('/api/admin/pairing/chat', async (req, reply) => {
+    const code = String(req.body?.merchant ?? ''), t = await tenantOf(req, reply, code); if (!t) return;
+    if (!ctx.getBot || !ctx.store) return reply.code(503).send({ error: 'The test chat is not available.' });
+    const session = /^[A-Za-z0-9._:-]{1,64}$/.test(String(req.body?.session ?? '')) ? String(req.body?.session) : 'pair-test-' + Date.now().toString(36);
+    try {
+      const r = await ask({ pool, bot: await ctx.getBot(), store: ctx.store, timeoutMs: ctx.timeoutMs, source: 'test' }, t.code, { question: String(req.body?.text ?? '').slice(0, 300), session_id: session });
+      return { answer: r.answer, decision: r.decision, topic: r.topic, choices: r.choices };
+    } catch (e) { return reply.code(e instanceof AskError ? e.status : 500).send({ error: (e as Error).message }); }
   });
 }

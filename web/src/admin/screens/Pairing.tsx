@@ -41,7 +41,7 @@ export default function Pairing() {
   const [tab, setTab] = useState<'' | 'pairs' | 'conn'>(''); const [busy, setBusy] = useState<'' | 'sync' | 'publish' | 'mode'>(''); const [over, setOver] = useState(''); const [dragging, setDragging] = useState(false);
   const [sents, setSents] = useState<{ id: number; text: string }[]>([]); const [sentTotal, setSentTotal] = useState(0); const [search, setSearch] = useState(''); const [rev, setRev] = useState(0);
   const [subKey, setSubKey] = useState(''); const [subText, setSubText] = useState('');
-  const [test, setTest] = useState(''); const [hit, setHit] = useState<{ draft: Match | null; live: Match | null } | null>(null);
+  const [test, setTest] = useState(''); const [said, setSaid] = useState<{ answer: string; decision: string } | null>(null); const [hit, setHit] = useState<{ draft: Match | null; live: Match | null } | null>(null);
   const [conn, setConn] = useState({ baseUrl: '', token: '' }); const loaded = useRef(false); const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const merchant = p.merchant;
 
@@ -105,7 +105,11 @@ export default function Pairing() {
     try { await save(pairs); const r = await api<{ live: number }>('/api/admin/pairing/publish', { merchant }); await load(); p.toast(t('Saved. The bot now follows {n} pairs.', { n: r.live })); }
     catch (e) { p.toast((e as Error).message); } finally { setBusy(''); }
   };
-  const tryIt = async () => { if (test.trim()) setHit(await api('/api/admin/pairing/test', { merchant, text: test })); };
+  const tryIt = async () => {
+    if (!test.trim()) return;
+    setSaid(null); setHit(await api('/api/admin/pairing/test', { merchant, text: test }));
+    try { setSaid(await api('/api/admin/pairing/chat', { merchant, text: test, session: 'pair-test-' + Date.now().toString(36) })); } catch (e) { p.toast((e as Error).message); }
+  };
 
   if (err) return <div className="card"><h2>{t('Keyword pairing')}</h2><div className="sub">{err}</div></div>;
   if (!d) return <div className="card"><div className="sub">{t('Loading…')}</div></div>;
@@ -216,6 +220,9 @@ export default function Pairing() {
               <button className="btn sm" type="button" onClick={tryIt}>{t('Check')}</button></div>
             {hit ? <div className="sub" role="status">{hit.draft ? <>{t('Pair that fits')}: <b>{hit.draft.name}</b> ({[hit.draft.keyword, ...hit.draft.words].join(' + ')}){hit.draft.answer ? '' : ' · ' + t('no answer written yet')}</> : t('No pair fits this sentence.')}
               {hit.draft?.name !== hit.live?.name ? ' · ' + (hit.live ? t('Live right now: {n}', { n: hit.live.name }) : t('Not live yet')) : ''}</div> : null}
+            {said ? (said.decision === 'silent'
+              ? <div className="silent" role="status"><b>{t('The bot stayed silent.')}</b> {t('This merchant is only listening. Turn on answering above.')}</div>
+              : <div className="botsay" role="status"><span className="elabel">{t('What the bot answers a customer')}</span><div className="bubblei">{said.answer}</div></div>) : null}
           </div>
         </>
       )}

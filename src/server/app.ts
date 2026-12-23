@@ -86,7 +86,7 @@ export async function buildApp(opts: AppOptions = {}) {
   adminRoutes(app, { pool, reloadBot: () => getBot(true), drafts, ai, api: accountApi });
   merchantApiRoutes(app, { pool, api: merchantApis, reloadBot: () => getBot(true) });
   learningRoutes(app, { pool });
-  pairingRoutes(app, { pool });
+  pairingRoutes(app, { pool, getBot, store, timeoutMs: config.askTimeoutMs });
   peopleRoutes(app, { pool, reloadBot: () => getBot(true) });
   connectorRoutes(app, { pool, getBot, store, timeoutMs: config.askTimeoutMs });
   billingRoutes(app, { pool, onPriceChange: () => usage.forgetPrices() });
