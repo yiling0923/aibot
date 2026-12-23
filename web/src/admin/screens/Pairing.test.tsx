@@ -33,9 +33,9 @@ afterEach(cleanup);
 describe('Keyword pairing page', () => {
   it('shows the keywords from LiveChat and the words found with the chosen one', async () => {
     view();
-    expect(await screen.findByRole('button', { name: /^deposit/ })).toBeTruthy();
+    expect(((await screen.findByRole('combobox', { name: 'Main keyword' })) as HTMLSelectElement).value).toBe('deposit');
     expect(screen.getByRole('button', { name: 'how long' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /^withdraw/ }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Main keyword' }), { target: { value: 'withdraw' } });
     expect(await screen.findByText(/No words yet/)).toBeTruthy();
   });
 

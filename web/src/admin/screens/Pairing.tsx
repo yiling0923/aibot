@@ -30,7 +30,7 @@ export default function Pairing() {
   const [d, setD] = useState<Page | null>(null); const [err, setErr] = useState('');
   const [pairs, setPairs] = useState<Pair[]>([]); const [sel, setSel] = useState('');
   const [cov, setCov] = useState<Page['coverage']>({}); const [changed, setChanged] = useState(false);
-  const [tab, setTab] = useState<'' | 'pairs' | 'conn'>(''); const [busy, setBusy] = useState<'' | 'sync' | 'publish'>(''); const [over, setOver] = useState('');
+  const [tab, setTab] = useState<'' | 'pairs' | 'conn'>(''); const [busy, setBusy] = useState<'' | 'sync' | 'publish'>(''); const [over, setOver] = useState(''); const [dragging, setDragging] = useState(false);
   const [test, setTest] = useState(''); const [hit, setHit] = useState<{ draft: Match | null; live: Match | null } | null>(null);
   const [conn, setConn] = useState({ baseUrl: '', token: '' }); const loaded = useRef(false); const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const merchant = p.merchant;
@@ -60,7 +60,7 @@ export default function Pairing() {
   const addWord = (key: string, w: string) => edit((l) => l.map((x) => (x.key === key && !x.words.includes(w) ? { ...x, words: [...x.words, w] } : x)));
   const newPair = (w: string) => edit((l) => [...l, { key: newKey(), keyword: sel, name: cap(`${sel} ${w}`.replace(/\[|\]/g, '')), words: [w], answer: '' }]);
   const drop = (e: React.DragEvent, key: string | 'new') => {
-    e.preventDefault(); setOver(''); const w = e.dataTransfer.getData('text/plain'); if (!w) return;
+    e.preventDefault(); setOver(''); setDragging(false); const w = e.dataTransfer.getData('text/plain'); if (!w) return;
     if (key === 'new') newPair(w); else addWord(key, w);
   };
   const dragOver = (e: React.DragEvent, id: string) => { e.preventDefault(); if (over !== id) setOver(id); };
@@ -125,16 +125,16 @@ export default function Pairing() {
         <>
           <div className="pboard">
             <div className="pside">
-              <div className="pcard"><h3>{t('Main keywords')}</h3>
-                <div className="kwl">{d.keywords.map((k) => (
-                  <button key={k.keyword} type="button" className={'kw' + (k.keyword === sel ? ' sel' : '')} aria-pressed={k.keyword === sel} onClick={() => setSel(k.keyword)}>
-                    {k.keyword}<small>{pairs.some((x) => x.keyword === k.keyword) ? '✓ ' : ''}{k.sentences}</small></button>))}</div>
+              <div className="pcard"><label className="elabel" htmlFor="kwsel">{t('Main keyword')}</label>
+                <select id="kwsel" className="kwsel" aria-label={t('Main keyword')} value={sel} onChange={(e) => setSel(e.target.value)}>
+                  {d.keywords.map((k) => <option key={k.keyword} value={k.keyword}>{k.keyword} · {k.sentences}{pairs.some((x) => x.keyword === k.keyword) ? ' ✓' : ''}</option>)}</select>
+                {row?.spellings.length ? <div className="sub also">{t('Also counted as “{k}”: {s}', { k: sel, s: row.spellings.slice(0, 8).join(', ') })}</div> : null}
               </div>
               <div className="pcard"><h3>{t('Words found with “{k}”', { k: sel })}</h3>
                 <div className="sub">{t('Drag a word onto a pair, or click it to start a new pair.')}</div>
                 <div className="chips">{words.length ? words.map((w) => (
                   <span key={w.word} className={'chip' + (isNum(w.word) ? ' num' : '')} draggable role="button" tabIndex={0} aria-label={w.word}
-                    onDragStart={(e) => { e.dataTransfer.setData('text/plain', w.word); e.dataTransfer.effectAllowed = 'copy'; }} onClick={() => newPair(w.word)}
+                    onDragStart={(e) => { e.dataTransfer.setData('text/plain', w.word); e.dataTransfer.effectAllowed = 'copy'; setDragging(true); }} onDragEnd={() => { setDragging(false); setOver(''); }} onClick={() => newPair(w.word)}
                     onKeyDown={(e) => { if (e.key === 'Enter') newPair(w.word); }}>{w.word}<small>{w.n}</small></span>)) : <span className="sub">{t('No words yet for this keyword.')}</span>}</div>
               </div>
             </div>
@@ -142,25 +142,26 @@ export default function Pairing() {
             <div className="pcard pmain">
               <div className="phd"><h3>{t('Pairs for “{k}”', { k: sel })}</h3>
                 <span className="sub">{mine.length === 1 ? t('1 pair') : t('{n} pairs', { n: mine.length })}{c ? <> · <b className="okc">{c.matched} {t('of')} {c.total}</b> {t('sentences matched')}</> : null}</span></div>
-              {row?.spellings.length ? <div className="sub">{t('Also counted as “{k}”: {s}', { k: sel, s: row.spellings.slice(0, 8).join(', ') })}</div> : null}
-              <div className="lanes"><span>{t('The customer says (words)')}</span><span /><span>{t('The bot answers')}</span></div>
               {mine.map((x) => (
-                <div className="pr" key={x.key}>
-                  <div className={'pc' + (over === x.key ? ' hot' : '')} onDragOver={(e) => dragOver(e, x.key)} onDragLeave={() => setOver('')} onDrop={(e) => drop(e, x.key)} data-testid="pair">
-                    <div className="top">
-                      <input className="pname" aria-label={t('Pair name')} value={x.name} onChange={(e) => edit((l) => l.map((y) => (y.key === x.key ? { ...y, name: e.target.value } : y)))} />
-                      <span className="tools">
-                        <button type="button" className="ico" title={t('Copy')} aria-label={t('Copy pair')} onClick={() => edit((l) => { const i = l.findIndex((y) => y.key === x.key); return [...l.slice(0, i + 1), { ...x, id: undefined, key: newKey(), name: x.name + ' 2' }, ...l.slice(i + 1)]; })}>⧉</button>
-                        <button type="button" className="ico" title={t('Delete')} aria-label={t('Delete pair')} onClick={() => edit((l) => l.filter((y) => y.key !== x.key))}>🗑</button></span>
-                    </div>
-                    <div className="in2">
-                      <span className="chip kwmain">{x.keyword} 🔒</span>
-                      {x.words.map((w) => <span key={w} className="plus-w"><span className="plus">+</span><span className={'chip' + (isNum(w) ? ' num' : '')}>{w}<button type="button" className="x" aria-label={t('Remove {w}', { w })} onClick={() => edit((l) => l.map((y) => (y.key === x.key ? { ...y, words: y.words.filter((z) => z !== w) } : y)))}>×</button></span></span>)}
-                      <span className={'slot' + (over === x.key ? ' hot' : '')}>{over === x.key ? t('Drop here') : t('+ drop a word')}</span>
-                    </div>
+                <div className={'pc' + (over === x.key ? ' hot' : '')} key={x.key} onDragOver={(e) => dragOver(e, x.key)} onDragLeave={() => setOver('')} onDrop={(e) => drop(e, x.key)} data-testid="pair">
+                  <div className="top">
+                    <span className={'dotp ' + (x.answer.trim() ? 'ok' : 'warn')} title={x.answer.trim() ? t('Has an answer') : t('Needs an answer')} />
+                    <input className="pname" aria-label={t('Pair name')} value={x.name} onChange={(e) => edit((l) => l.map((y) => (y.key === x.key ? { ...y, name: e.target.value } : y)))} />
+                    <span className="tools">
+                      <button type="button" className="ico" title={t('Copy')} aria-label={t('Copy pair')} onClick={() => edit((l) => { const i = l.findIndex((y) => y.key === x.key); return [...l.slice(0, i + 1), { ...x, id: undefined, key: newKey(), name: x.name + ' 2' }, ...l.slice(i + 1)]; })}>⧉</button>
+                      <button type="button" className="ico" title={t('Delete')} aria-label={t('Delete pair')} onClick={() => edit((l) => l.filter((y) => y.key !== x.key))}>🗑</button></span>
                   </div>
-                  <div className="arr">→</div>
-                  <textarea className={'ans' + (x.answer ? ' has' : '')} aria-label={t('Answer for {n}', { n: x.name })} placeholder={t('Write the answer')} value={x.answer} rows={3} onChange={(e) => edit((l) => l.map((y) => (y.key === x.key ? { ...y, answer: e.target.value } : y)))} />
+                  <div className="pbody">
+                    <div><div className="elabel">{t('Customer says')}</div>
+                      <div className="in2">
+                        <span className="chip kwmain">{x.keyword} 🔒</span>
+                        {x.words.map((w) => <span key={w} className="plus-w"><span className="plus">+</span><span className={'chip' + (isNum(w) ? ' num' : '')}>{w}<button type="button" className="x" aria-label={t('Remove {w}', { w })} onClick={() => edit((l) => l.map((y) => (y.key === x.key ? { ...y, words: y.words.filter((z) => z !== w) } : y)))}>×</button></span></span>)}
+                        <span className={'slot' + (over === x.key ? ' hot' : dragging ? ' ready' : '')}>{over === x.key || dragging ? t('Drop here') : t('+ Add word')}</span>
+                      </div></div>
+                    <div className="arr">➜</div>
+                    <div><div className="elabel">{t('Bot answers')}</div>
+                      <textarea className={'ans' + (x.answer ? ' has' : '')} aria-label={t('Answer for {n}', { n: x.name })} placeholder={t('Write the answer')} value={x.answer} rows={3} onChange={(e) => edit((l) => l.map((y) => (y.key === x.key ? { ...y, answer: e.target.value } : y)))} /></div>
+                  </div>
                 </div>
               ))}
               <div className={'newp' + (over === 'new' ? ' hot' : '')} onDragOver={(e) => dragOver(e, 'new')} onDragLeave={() => setOver('')} onDrop={(e) => drop(e, 'new')}>

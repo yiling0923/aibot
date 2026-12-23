@@ -79,3 +79,28 @@
 .pairing .pname:focus{border-color:var(--pb);outline:0}
 .pairing .ans{border-style:solid;border-color:var(--pfield)}
 .pairing .srow input:focus,.pairing .ptryrow input:focus,.pairing .pconn input:focus,.pairing .ans:focus{border-color:var(--pb);outline:0;box-shadow:0 0 0 3px rgba(31,111,224,.14)}
+
+/* ---- layout B2: one keyword drop-down on the left, flow cards with a chat-bubble answer, quiet "+ Add word" ---- */
+.pairing .elabel{font-size:10.5px;letter-spacing:.07em;color:var(--pmuted);font-weight:700;text-transform:uppercase;margin:0 0 6px;display:block}
+.pairing .kwsel{width:100%;font-weight:700;font-size:14px;padding:9px 12px;border:1.5px solid var(--pfield);border-radius:10px;background:#fff;color:var(--pfg)}
+.pairing .also{margin-top:8px;font-size:12px}
+.pairing .pmain{background:transparent;border:0;padding:0;box-shadow:none}
+.pairing .phd{margin-bottom:8px}
+.pairing .pc{padding:0;border:1px solid var(--pline);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.pairing .pc .top{padding:8px 12px;border-bottom:1px solid #eef2f8;justify-content:flex-start}
+.pairing .pc .top .pname{flex:1;font-size:14px;font-weight:700;border-color:transparent;background:transparent}
+.pairing .pc .top .pname:hover{border-color:var(--pfield)}
+.pairing .dotp{width:9px;height:9px;border-radius:50%;flex:none}.pairing .dotp.ok{background:#16a36a}.pairing .dotp.warn{background:#e8a317}
+.pairing .pbody{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1.1fr);gap:6px;align-items:center;padding:12px}
+.pairing .pbody .in2{margin-top:0}
+.pairing .arr{color:var(--pb);font-weight:700}
+.pairing .slot{border:1px dashed #9aa8bd;background:transparent;color:#6b7c95;transition:all .12s}
+.pairing .slot.ready{border:1.5px dashed var(--pb);background:#eaf2ff;color:var(--pb);font-weight:700;padding:4px 18px;box-shadow:0 0 0 4px rgba(31,111,224,.12)}
+.pairing .slot.hot{border:1.5px solid var(--pb);background:var(--pb);color:#fff;font-weight:700;padding:4px 18px}
+.pairing .ans{min-height:64px;width:100%;border:1.5px solid var(--pfield);background:#fff;border-radius:14px 14px 14px 14px}
+.pairing .ans.has{background:#1f6fe0;border-color:#1f6fe0;color:#fff;caret-color:#fff;border-radius:14px 14px 4px 14px}
+.pairing .ans.has:focus{box-shadow:0 0 0 3px rgba(31,111,224,.22)}
+.pairing .newp{margin:0 0 10px}
+.pairing .pbody{align-items:start}.pairing .pbody .arr{align-self:center;padding-top:18px}
+.pairing .pbody .in2{min-height:34px}
+.pairing .pside .chips{max-height:330px;overflow-y:auto;padding-right:2px}
