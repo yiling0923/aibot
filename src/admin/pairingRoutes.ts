@@ -23,6 +23,7 @@ export function pairingRoutes(app: FastifyInstance, ctx: { pool: Pool; fetchFn?:
   app.get<{ Querystring: { merchant: string } }>('/api/admin/pairing', async (req, reply) => {
     const code = String(req.query.merchant ?? ''), t = await tenantOf(req, reply, code); if (!t) return;
     const conn = await readConnection(pool, code);
+    const [mm] = await q(pool, 'SELECT bot_mode FROM merchants WHERE code = ?', [code]);
     const keywords = (await q(pool, `SELECT keyword, spellings, sentences, chats, customers, occurrences FROM ${tbl(t.db, 'kw_feed_keywords')} ORDER BY sentences DESC`))
       .map((r) => ({ keyword: r.keyword, spellings: typeof r.spellings === 'string' ? JSON.parse(r.spellings) : r.spellings ?? [], sentences: Number(r.sentences), chats: Number(r.chats), customers: Number(r.customers) }));
     const words: Record<string, { word: string; n: number }[]> = {};
@@ -31,7 +32,7 @@ export function pairingRoutes(app: FastifyInstance, ctx: { pool: Pool; fetchFn?:
     const meta = Object.fromEntries((await q(pool, `SELECT k, DATE_FORMAT(v, '%Y-%m-%dT%H:%i:%sZ') AS v FROM ${tbl(t.db, 'kw_meta')}`)).map((r) => [r.k, r.v]));
     return {
       connection: { configured: conn.configured, baseUrl: conn.baseUrl, last4: conn.last4 }, keywords, words, pairs, coverage: await coverage(pool, t.db, pairs),
-      syncedAt: meta.synced_at ?? null, publishedAt: meta.published_at ?? null, livePairs: live.length, changed: !same(pairs, live),
+      botMode: String(mm?.bot_mode ?? 'answering'), syncedAt: meta.synced_at ?? null, publishedAt: meta.published_at ?? null, livePairs: live.length, changed: !same(pairs, live),
     };
   });
 

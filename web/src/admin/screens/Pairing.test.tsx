@@ -11,6 +11,7 @@ vi.mock('../../lib/api', () => ({
     if (path.startsWith('/api/admin/pairing?')) return page;
     if (path.startsWith('/api/admin/pairing/sentences')) return { sentences: SENTS, total: 13 };
     if (path === '/api/admin/pairing/pairs') { const pairs = (body as { pairs: unknown[] }).pairs; return { pairs, coverage: { deposit: { matched: 4, total: 13 } }, changed: true }; }
+    if (path.endsWith('/mode')) { page = { ...page, botMode: 'answering' }; return { ok: true }; }
     if (path === '/api/admin/pairing/publish') { page = { ...page, changed: false, livePairs: 1 }; return { live: 1 }; }
     if (path === '/api/admin/pairing/test') return { draft: { name: 'How to deposit', keyword: 'deposit', words: ['how'], answer: 'Pick a bank.' }, live: null };
     return {};
@@ -84,5 +85,12 @@ describe('Keyword pairing page', () => {
     view(); const input = await screen.findByLabelText('Try a sentence');
     fireEvent.change(input, { target: { value: 'depo how' } }); fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     expect(await screen.findByText('How to deposit')).toBeTruthy();
+  });
+  it('tells an admin the bot is silent (listening) and turns answering on with one button', async () => {
+    page = PAGE({ botMode: 'listening' });
+    view(); expect(await screen.findByText(/The bot is silent for this merchant/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on answering' }));
+    await waitFor(() => expect(calls.some((c) => c.path === '/api/admin/merchants/A/mode' && (c.body as { mode: string }).mode === 'answering')).toBe(true));
+    await waitFor(() => expect(screen.queryByText(/The bot is silent for this merchant/)).toBeNull());
   });
 });

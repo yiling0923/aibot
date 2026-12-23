@@ -9,7 +9,7 @@ interface KeywordRow { keyword: string; spellings: string[]; sentences: number; 
 interface Page {
   connection: { configured: boolean; baseUrl: string | null; last4: string | null }; keywords: KeywordRow[]; words: Record<string, { word: string; n: number }[]>;
   pairs: { id: number; keyword: string; name: string; words: string[]; answer: string | null; sentences?: string[] }[]; coverage: Record<string, { matched: number; total: number }>;
-  syncedAt: string | null; publishedAt: string | null; livePairs: number; changed: boolean;
+  botMode?: string; syncedAt: string | null; publishedAt: string | null; livePairs: number; changed: boolean;
 }
 interface Match { name: string; words: string[]; keyword: string; answer: string | null }
 
@@ -38,7 +38,7 @@ export default function Pairing() {
   const [d, setD] = useState<Page | null>(null); const [err, setErr] = useState('');
   const [pairs, setPairs] = useState<Pair[]>([]); const [sel, setSel] = useState('');
   const [changed, setChanged] = useState(false);
-  const [tab, setTab] = useState<'' | 'pairs' | 'conn'>(''); const [busy, setBusy] = useState<'' | 'sync' | 'publish'>(''); const [over, setOver] = useState(''); const [dragging, setDragging] = useState(false);
+  const [tab, setTab] = useState<'' | 'pairs' | 'conn'>(''); const [busy, setBusy] = useState<'' | 'sync' | 'publish' | 'mode'>(''); const [over, setOver] = useState(''); const [dragging, setDragging] = useState(false);
   const [sents, setSents] = useState<{ id: number; text: string }[]>([]); const [sentTotal, setSentTotal] = useState(0); const [search, setSearch] = useState(''); const [rev, setRev] = useState(0);
   const [subKey, setSubKey] = useState(''); const [subText, setSubText] = useState('');
   const [test, setTest] = useState(''); const [hit, setHit] = useState<{ draft: Match | null; live: Match | null } | null>(null);
@@ -86,6 +86,11 @@ export default function Pairing() {
   };
   const dragOver = (e: React.DragEvent, id: string) => { e.preventDefault(); if (over !== id) setOver(id); };
 
+  const turnOn = async () => {
+    setBusy('mode');
+    try { await api('/api/admin/merchants/' + encodeURIComponent(merchant) + '/mode', { mode: 'answering' }); await load(); await p.reloadAll?.(); p.toast(t('The bot now answers customers.')); }
+    catch (e) { p.toast((e as Error).message); } finally { setBusy(''); }
+  };
   const sync = async () => {
     setBusy('sync');
     try { const r = await api<{ keywords: number; sentences: number }>('/api/admin/pairing/sync', { merchant }); await load(); p.toast(t('Got {n} keywords from LiveChat. {s} new sentences.', { n: r.keywords, s: r.sentences })); }
@@ -118,6 +123,11 @@ export default function Pairing() {
           <button type="button" role="tab" aria-selected={showConn} onClick={() => setTab('conn')}>{t('LiveChat connection')}</button>
         </div>
       </div>
+
+      {d.botMode === 'listening' ? (
+        <div className="silent" role="status"><span><b>{t('The bot is silent for this merchant.')}</b> {t('It only listens and saves chats, so it does not answer customers, even with saved pairs.')}</span>
+          {p.isAdmin ? <button className="btn sm pri" type="button" disabled={busy === 'mode'} onClick={turnOn}>{t('Turn on answering')}</button> : <span className="sub">{t('Ask an admin to turn on answering.')}</span>}</div>
+      ) : null}
 
       {showConn ? (
         <div className="pgrid2">

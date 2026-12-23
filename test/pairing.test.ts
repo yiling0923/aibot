@@ -134,7 +134,7 @@ describe.skipIf(!reachable)('keyword pairing: sync, pairs, publish, and the bot 
     expect((await as(staff, 'GET', '/api/admin/pairing?merchant=MERCH_A')).json().changed).toBe(true);
     expect((await as(staff, 'POST', '/api/admin/pairing/revert', { merchant: 'MERCH_A' })).json().pairs).toBe(1);
     const page = (await as(staff, 'GET', '/api/admin/pairing?merchant=MERCH_A')).json();
-    expect(page.changed).toBe(false); expect(page.pairs[0].name).toBe('How to deposit');
+    expect(page.changed).toBe(false); expect(page.pairs[0].name).toBe('How to deposit'); expect(['answering', 'listening']).toContain(page.botMode);
   });
   it('lists the saved customer sentences newest first (with search), and a pair keeps the sentences dragged into it; an exact paired sentence goes to its pair', async () => {
     const list = (await as(staff, 'GET', '/api/admin/pairing/sentences?merchant=MERCH_A&keyword=deposit')).json();
