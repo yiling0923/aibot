@@ -32,6 +32,9 @@ const NAV_GROUPS: [string, [string, string][]][] = [
   ['Platform', [['users', 'Merchants & logins']]],
 ];
 
+/** The menu section a page belongs to (shown as the small label above its title). */
+const groupOf = (view: string) => NAV_GROUPS.find(([, items]) => items.some(([k]) => k === view || (k === 'users' && view === 'merchants')))?.[0];
+
 export default function Admin() {
   const [toastText, setToastText] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -110,6 +113,8 @@ function Shell() {
               {showWhat ? <ul className="pubbar-list">{p.changes.map((c, i) => <li key={i}>{tChange(lang, c)}</li>)}</ul> : null}
             </div>
           ) : null}
+          {view !== 'pair' && groupOf(view) ? <div className="eyebrow">{t(groupOf(view)!)}</div> : null}
+          {view === 'users' ? <h1 className="pagetitle">{t('Merchants & logins')}</h1> : null}
           <Routes>
             <Route index element={<Navigate to="pair" replace />} />
             <Route path="kb" element={<Kb />} />
