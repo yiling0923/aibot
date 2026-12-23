@@ -131,3 +131,10 @@
 .pairing .dz.hot{border:2px solid var(--pb);background:#eaf2ff;color:var(--pb);font-weight:700}
 .pairing button.slot{cursor:pointer;font:inherit;font-size:12.5px;font-weight:600}
 .pairing .subin{width:130px;padding:3px 10px;border:1.5px solid var(--pb);border-radius:99px;font:inherit;font-size:12.5px;outline:0;box-shadow:0 0 0 3px rgba(31,111,224,.14)}
+
+/* main keyword: bold blue only, no background; answer box as tall as the left side of the pair */
+.pairing em.hl{background:none;padding:0}
+.pairing .pbody{align-items:stretch}
+.pairing .pbody>div:last-child{display:flex;flex-direction:column}
+.pairing .pbody>div:last-child .ans{flex:1;min-height:64px;resize:none}
+.pairing .pbody .arr{align-self:center;padding-top:0}
