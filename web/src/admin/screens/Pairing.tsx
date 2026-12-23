@@ -42,7 +42,7 @@ export default function Pairing() {
   }, [merchant]);
   useEffect(() => { let alive = true; setErr(''); setD(null); load().catch((e: Error) => { if (alive) setErr(e.message); }); return () => { alive = false; }; }, [load]);
 
-  /** Every change is saved as a draft after a short pause. Nothing reaches customers until Save and publish. */
+  /** Every change is saved as a draft after a short pause. Nothing reaches customers until Save. */
   const edit = (fn: (l: Pair[]) => Pair[]) => {
     setPairs((l) => { const n = fn(l); loaded.current = true; clearTimeout(timer.current); timer.current = setTimeout(() => save(n), 500); return n; });
   };
@@ -76,14 +76,8 @@ export default function Pairing() {
   };
   const publish = async () => {
     setBusy('publish'); clearTimeout(timer.current);
-    try { await save(pairs); const r = await api<{ live: number }>('/api/admin/pairing/publish', { merchant }); await load(); p.toast(t('Live. The bot now follows {n} pairs.', { n: r.live })); }
+    try { await save(pairs); const r = await api<{ live: number }>('/api/admin/pairing/publish', { merchant }); await load(); p.toast(t('Saved. The bot now follows {n} pairs.', { n: r.live })); }
     catch (e) { p.toast((e as Error).message); } finally { setBusy(''); }
-  };
-  const undo = async () => {                                                      // back to what is live
-    clearTimeout(timer.current);
-    try {
-      await api('/api/admin/pairing/revert', { merchant }); await load();
-    } catch (e) { p.toast((e as Error).message); }
   };
   const tryIt = async () => { if (test.trim()) setHit(await api('/api/admin/pairing/test', { merchant, text: test })); };
 
@@ -183,9 +177,8 @@ export default function Pairing() {
               {hit.draft?.name !== hit.live?.name ? ' · ' + (hit.live ? t('Live right now: {n}', { n: hit.live.name }) : t('Not live yet')) : ''}</div> : null}
           </div>
           <div className="pbar" role="status">
-            <span>{changed ? <><b>{t('Changes not live yet')}</b> · {t('customers still get the last published pairs')}</> : <><b className="liveg">● {t('Live in LiveChat')}</b> · {t('{n} pairs', { n: d.livePairs })} · {t('published {when}', { when: ago(d.publishedAt, t) })}</>}</span>
-            <span className="pbtns"><button className="btn sm" type="button" disabled={!changed || !!busy} onClick={undo}>{t('Undo')}</button>
-              <button className="btn sm pri" type="button" disabled={!changed || !!busy} onClick={publish}>{busy === 'publish' ? t('Publishing…') : t('Save and publish')}</button></span>
+            <span>{changed ? <><b>{t('Not saved yet')}</b> · {t('press Save to make the bot follow these pairs')}</> : <><b className="liveg">● {t('Saved · live in LiveChat')}</b> · {t('{n} pairs', { n: d.livePairs })} · {t('saved {when}', { when: ago(d.publishedAt, t) })}</>}</span>
+            <span className="pbtns"><button className="btn sm pri" type="button" disabled={!changed || !!busy} onClick={publish}>{busy === 'publish' ? t('Saving…') : t('Save')}</button></span>
           </div>
         </>
       )}

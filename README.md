@@ -538,7 +538,7 @@ LiveChat already catches the keywords customers write (its "keyword feed", an op
 
 - **Connect:** Keyword pairing → admin enters the LiveChat address and the merchant's open API token (stored encrypted, only the last 4 shown). **Sync now** reads the keywords and the newest customer sentences (`after_id` / `next_after_id` is kept per keyword, so nothing is fetched twice) and finds the sub keywords (single words and neighbouring pairs, with counts).
 - **Pair:** choose a keyword, drag words (or click them) onto a pair or the "New pair" box. The main keyword is locked in every pair. Write the answer in the box at the right. Every change is saved as a draft; customers do not see it yet.
-- **Publish:** *Save and publish* makes the draft live. The bot then follows the pairs: a customer message fits a pair when it has the main keyword (or one of its spellings, such as `depo`) and every word of the pair; the pair with the most keywords wins. A pair with no answer is skipped and the older rules answer.
+- **Publish:** *Save* makes the pairs live at once (one step). The bot then follows the pairs: a customer message fits a pair when it has the main keyword (or one of its spellings, such as `depo`) and every word of the pair; the pair with the most keywords wins. A pair with no answer is skipped and the older rules answer.
 - **Undo** puts the draft back to what is live. **Try a sentence** shows which pair fits.
 - No translation in this branch yet.
 - Tables: `kw_feed_*`, `kw_pairs` (draft), `kw_pairs_live` in each merchant database; `merchants.feed_*` in the main database. Code: `src/feed/`, `src/admin/pairingRoutes.ts`, `web/src/admin/screens/Pairing.tsx`.

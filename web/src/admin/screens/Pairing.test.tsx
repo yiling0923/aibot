@@ -54,14 +54,14 @@ describe('Keyword pairing page', () => {
     expect(saved.pairs[0]).toMatchObject({ keyword: 'deposit', words: ['how'] });
   });
 
-  it('Save and publish saves the draft and publishes; staff then see it live', async () => {
+  it('Save makes the pairs live; staff then see it live', async () => {
     page = PAGE({ pairs: [{ id: 1, keyword: 'deposit', name: 'How to deposit', words: ['how'], answer: 'Pick a bank.' }], livePairs: 0, changed: true });
     view();
-    const btn = await screen.findByRole('button', { name: 'Save and publish' });
+    const btn = await screen.findByRole('button', { name: 'Save' });
     fireEvent.click(btn);
     await waitFor(() => expect(calls.some((c) => c.path === '/api/admin/pairing/publish')).toBe(true));
     expect(calls.findIndex((c) => c.path === '/api/admin/pairing/pairs')).toBeLessThan(calls.findIndex((c) => c.path === '/api/admin/pairing/publish'));
-    expect(await screen.findByText(/Live in LiveChat/)).toBeTruthy();
+    expect(await screen.findByText(/live in LiveChat/)).toBeTruthy();
   });
 
   it('asks an admin to connect LiveChat first when there is no connection', async () => {

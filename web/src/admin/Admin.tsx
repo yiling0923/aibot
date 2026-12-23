@@ -83,7 +83,6 @@ function Shell() {
         </nav>
         <div className="side-foot">
           <div className="whoami"><div><b>{p.me.username}</b><small>{p.isAdmin ? t('Admin · all merchants') : t('Staff · {name}', { name: p.M.name })}</small></div><button className="btn sm" type="button" onClick={signOut}>{t('Sign out')}</button></div>
-          <label className="switch" title={t('Show options most staff do not need, such as question types')}><input type="checkbox" checked={p.adv} onChange={(e) => p.setAdv(e.target.checked)} /><span className="track"><span className="thumb" /></span><span className="swl">{t('Advanced options')}</span></label>
         </div>
         {folded && <button type="button" className="sidetoggle" title={t('Sign out')} aria-label={t('Sign out')} onClick={signOut}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></svg></button>}
       </aside>
