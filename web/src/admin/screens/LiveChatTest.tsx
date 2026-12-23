@@ -33,7 +33,7 @@ const newVisitor = () => 'vis-panel-' + Math.random().toString(36).slice(2, 10);
  */
 export default function LiveChatTest() {
   const p = usePanel(); const { t: T, lang } = useT(); const zh = lang === 'zh';
-  const [base, setBase] = useState(() => store('lcBase', 'http://localhost:8080')); const [tenant, setTenant] = useState(() => store('lcTenant:' + p.merchant, demoTenant(p.merchant) ?? store('lcTenant', '1')));   // LiveChat picks the bot's merchant by this number, so it is remembered for each merchant
+  const [base, setBase] = useState(() => store('lcBase', 'http://localhost:8080')); const [tenant, setTenant] = useState(() => store('lcTenant:' + p.merchant, demoTenant(p.merchant) ?? ''));   // LiveChat picks the bot's merchant by this number, so it is remembered for each merchant
   const [visitor, setVisitor] = useState(() => store('lcVisitor', newVisitor()));
   const [who, setWho] = useState(() => store('lcWho', 'member')); const [mid, setMid] = useState(() => { const v = store('lcMid', '8841'); return v === 'tom8841' ? '8841' : v; });
   const [mname, setMname] = useState(() => store('lcMname', 'Tom')); const [mrank, setMrank] = useState(() => store('lcMrank', 'GOLD'));
@@ -45,6 +45,7 @@ export default function LiveChatTest() {
   useEffect(() => { end.current?.scrollIntoView?.({ block: 'end' }); }, [lines, busy]);
 
   const call = async (t: string, v = visitor) => {
+    if (!tenant.trim()) { setErr(''); setShowSet(true); return; }                       // no LiveChat merchant number for this merchant yet: ask for it, never guess
     setBusy(true); setErr('');
     try {
       const r = await api<Result>('/api/admin/livechat-chat', { baseUrl: base, tenant, visitor: v, text: t, member: who === 'guest' ? null : { id: mid.trim() || 'm-100', name: mname.trim(), rank: mrank.trim() } });
@@ -57,7 +58,7 @@ export default function LiveChatTest() {
   const live = useRef({ busy: false, visitor, base, tenant }); live.current = { busy, visitor, base, tenant };
   useEffect(() => {
     const t = setInterval(async () => {
-      const c = live.current; if (c.busy || (typeof document !== 'undefined' && document.hidden)) return;
+      const c = live.current; if (c.busy || !c.tenant.trim() || (typeof document !== 'undefined' && document.hidden)) return;
       try {
         const r = await api<Result>('/api/admin/livechat-chat', { baseUrl: c.base, tenant: c.tenant, visitor: c.visitor, text: '' });
         setLines((old) => (old.length === r.messages.length && old.every((m, i) => m.text === r.messages[i].text && m.attachment?.url === r.messages[i].attachment?.url) ? old : r.messages)); setInfo({ status: r.status, handoff: r.handoff });
@@ -98,7 +99,7 @@ export default function LiveChatTest() {
   const firstMerchant = useRef(true);
   useEffect(() => {                                                   // another merchant chosen in the sidebar: its own LiveChat merchant number, and a new chat (a chat belongs to one LiveChat merchant)
     if (firstMerchant.current) { firstMerchant.current = false; return; }
-    setTenant(store('lcTenant:' + p.merchant, demoTenant(p.merchant) ?? store('lcTenant', '1')));
+    setTenant(store('lcTenant:' + p.merchant, demoTenant(p.merchant) ?? ''));
     const v = newVisitor(); setVisitor(v); keep('lcVisitor', v); setLines([]); setInfo({ status: null, handoff: null }); setErr(''); setNote('');
   }, [p.merchant]);
   const fresh = () => { const v = newVisitor(); setVisitor(v); keep('lcVisitor', v); setLines([]); setInfo({ status: null, handoff: null }); setErr(''); setNote(''); p.toast(T('New chat started')); };
@@ -106,6 +107,7 @@ export default function LiveChatTest() {
   return (
     <div className="card lcpage"><div className="head"><div><h2>{T('LiveChat test')}</h2><div className="sub">{T('Chat as a customer through a LiveChat. Your message goes to LiveChat, LiveChat asks your bot, and the reply comes back the same way. It tests the real link.')}</div></div>
       <span className="lcbtns"><button className="btn sm" type="button" onClick={() => setShowSet((s) => !s)}>{T(showSet ? 'Hide settings' : 'Settings')}</button><button className="btn sm" type="button" onClick={fresh}>{T('New chat')}</button></span></div>
+      {!tenant.trim() && <div className="note" role="alert" style={{ margin: '8px 0' }}><b>{T('Which LiveChat merchant is {m}?', { m: p.M.name })}</b> {T('Type its merchant number in Settings below, then send a message. In LiveChat, open this merchant: its address shows tenant_id=NUMBER. Without it the chat would go to another merchant.', {})}</div>}
       {showSet && <div className="form lcset"><label className="fld"><span>{T('LiveChat address')}</span><input value={base} onChange={(e) => setBase(e.target.value)} placeholder="http://localhost:8080" /></label>
         <label className="fld"><span>{T('Tenant id (the LiveChat merchant number)')}</span><input value={tenant} onChange={(e) => setTenant(e.target.value)} style={{ width: 110 }} /><span className="lock">{T("LiveChat picks the bot's merchant by this number, not by the merchant chosen in the sidebar. For {m} use the number of {m} in LiveChat: pick it there and read tenant_id= in the address bar.", { m: p.M.name })}</span></label>
         <label className="fld"><span>{T('The customer is')}</span><select aria-label={T('The customer is')} value={who} onChange={(e) => { setWho(e.target.value); keep('lcWho', e.target.value); fresh(); }}><option value="member">{T('Logged in (a member)')}</option><option value="guest">{T('Not logged in (a guest)')}</option></select></label>
@@ -128,7 +130,7 @@ export default function LiveChatTest() {
       {(probing || probe) && !showSet && <div className="note" style={{ marginTop: 8 }} aria-label={T('Files LiveChat accepts, checked now')}>{probing ? T('Asking LiveChat which kinds of file it takes…') : <><b>{T('What LiveChat takes from a customer:')}</b>
         <ul className="plain">{probe!.map((r) => <li key={r.label}><b>{r.label}</b>: {r.ok ? <span style={{ color: 'var(--ok)' }}>{T('accepted')}</span> : <span style={{ color: 'var(--bad)' }}>{T('refused')}</span>}</li>)}</ul>
         <div className="sub">{T('Send one of the accepted kinds. A test chat was made in LiveChat for this check.')}</div></>}</div>}
-      <div className="lcstat sub">{T('LiveChat merchant #{n}', { n: tenant }) + ' · '}{who === 'guest' ? T('Customer: not logged in') + ' · ' : T('Customer: {n}', { n: (mname || mid) + ' (' + mid + ')' }) + ' · '}{info.status ? T('Chat status: {s}', { s: info.status }) : T('No chat yet')}{info.handoff ? ' · ' + T('handoff: {h}', { h: info.handoff }) : ''} · {T('visitor')} <span className="mono">{visitor}</span></div>
+      <div className="lcstat sub">{T('LiveChat merchant #{n}', { n: tenant || '?' }) + ' (' + p.M.name + ') · '}{who === 'guest' ? T('Customer: not logged in') + ' · ' : T('Customer: {n}', { n: (mname || mid) + ' (' + mid + ')' }) + ' · '}{info.status ? T('Chat status: {s}', { s: info.status }) : T('No chat yet')}{info.handoff ? ' · ' + T('handoff: {h}', { h: info.handoff }) : ''} · {T('visitor')} <span className="mono">{visitor}</span></div>
       <form className="lcin" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <input ref={fileIn} type="file" hidden aria-label={T('Choose a picture or file')} accept="image/jpeg,image/png,video/mp4,video/quicktime,application/pdf,.mov" onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ''; }} />
         <IconBtn tip={T('Attach a picture or file')} onClick={() => { if (!busy) fileIn.current?.click(); }}><path d="m21 11-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.8-8.8a3.7 3.7 0 0 1 5.2 5.2l-8.8 8.8a1.8 1.8 0 0 1-2.6-2.6l8-8" /></IconBtn>

@@ -599,6 +599,7 @@ describe('Control panel', () => {
     expect(screen.getByLabelText('Filter words')).toBeTruthy();
   });
   it('LiveChat test: shows what an agent writes in LiveChat without a refresh, and can chat as a guest', async () => {
+    localStorage.setItem('lcTenant:A', '1');                                                      // the LiveChat merchant number is typed once per merchant
     open('admin', '/admin/lchat');
     await userEvent.click(await screen.findByRole('button', { name: 'Settings' }));
     expect(screen.getByLabelText('The customer is')).toBeTruthy();                                  // the bot only notes: member (with the id) or visitor
@@ -616,6 +617,7 @@ describe('Control panel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'AI & usage' })); expect(screen.getByText('AI keys')).toBeTruthy();
   });
   it('LiveChat test: shows a picture an agent sent, and a plain link when it is not a picture', async () => {
+    localStorage.setItem('lcTenant:A', '1');                                                      // the LiveChat merchant number is typed once per merchant
     open('admin', '/admin/lchat');
     lcLines = [{ from: 'agent', sender: 'operator', text: 'MMU.JPG', attachment: { kind: 'image', name: 'MMU.JPG', url: 'http://lc.test/uploads/a.jpg', mimeType: 'image/jpeg', size: 92571 } },
       { from: 'agent', sender: 'operator', text: 'terms.pdf', attachment: { kind: 'file', name: 'terms.pdf', url: 'http://lc.test/uploads/t.pdf', mimeType: 'application/pdf', size: 2048 } }] as never;
@@ -634,6 +636,7 @@ describe('Control panel', () => {
     expect(await screen.findByText(/This kind of file is not allowed here/)).toBeTruthy();
   });
   it('LiveChat test: the file check lists which kinds LiveChat accepts', async () => {
+    localStorage.setItem('lcTenant:A', '1');                                                      // the LiveChat merchant number is typed once per merchant
     open('admin', '/admin/lchat');
     await userEvent.click(await screen.findByRole('button', { name: 'Settings' }));
     await userEvent.click(screen.getByRole('button', { name: /Check which files LiveChat accepts/ }));
@@ -641,6 +644,7 @@ describe('Control panel', () => {
     expect(screen.getByText(/WebP picture/)).toBeTruthy(); expect(screen.getByText(/refused, “Unsupported attachment type\.”/)).toBeTruthy();
   });
   it('LiveChat test: when a file is refused, it asks LiveChat which kinds it takes and shows the list', async () => {
+    localStorage.setItem('lcTenant:A', '1');                                                      // the LiveChat merchant number is typed once per merchant
     lcRefuse = true; open('admin', '/admin/lchat');
     await userEvent.upload(await screen.findByLabelText('Choose a picture or file'), new File(['x'.repeat(100)], 'a.png', { type: 'image/png' }));
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
@@ -1419,7 +1423,15 @@ describe('Control panel', () => {
     expect(screen.queryByRole('region', { name: 'Unsaved changes' })).toBeNull();                                                 // saved to the draft: the bar goes away
     expect(await screen.findByText('Saved. The bot uses it now.')).toBeTruthy();
   });
+  it('LiveChat test: a merchant with no LiveChat number yet is not sent to merchant 1; it asks for the number first', async () => {
+    localStorage.removeItem('lcTenant:A');
+    open('admin', '/admin/lchat');
+    expect(await screen.findByText(/Which LiveChat merchant is/)).toBeTruthy();
+    expect(screen.getByText(/LiveChat merchant #\?/)).toBeTruthy();
+    expect((globalThis.fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.some((c) => c[0] === '/api/admin/livechat-chat')).toBe(false);   // nothing was sent to any LiveChat
+  });
   it('has a LiveChat test chat for admins: send a message, see it and the bot reply as bubbles, and start a new chat; staff do not see it', async () => {
+    localStorage.setItem('lcTenant:A', '1');                                                      // the LiveChat merchant number is typed once per merchant
     const { unmount } = open('admin', '/admin/lchat');
     expect(await screen.findByRole('heading', { name: 'LiveChat test' })).toBeTruthy();
     expect(await screen.findByText(/No messages yet/)).toBeTruthy();
