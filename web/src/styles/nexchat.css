@@ -170,4 +170,13 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;box
 .repl .form>*,.repl .form .full,.repl .rrow,.repl .srow,.repl .srow-last{border-top-color:#dfe5ef}
 .repl input:not([type=range]):not([type=checkbox]),.repl select,.repl textarea{border:1px solid #b0bccf!important}
 .repl .seg{box-shadow:inset 0 0 0 1px #cbd5e3}
-.main .card:has(>.mrow.sp2){padding:14px 20px}.main .card>.mrow.sp2{align-items:center}
+
+
+/* Merchant page: steps, archive and usage cards (they have no title bar, so they need their own padding), and the same lines as Merchant settings */
+.mpage{display:flex;flex-direction:column;gap:12px}.mpage>.card,.mpage>div>.card{margin:0}
+.mpage .card,.main .mpage .card{border-color:#c9d3e2}
+.main .mpage .card.mstep{padding:16px 20px 18px}
+.main .mpage .card:has(>.mrow.sp2){padding:9px 16px}.main .mpage .card>.mrow.sp2{align-items:center}
+.mpage .card>.head:first-child,.mpage .card>h3:first-child{border-bottom-color:#d6deea}
+.mpage .form>*,.mpage .form .full{border-top-color:#dfe5ef}
+.mpage input:not([type=range]):not([type=checkbox]),.mpage select,.mpage textarea{border:1px solid #b0bccf!important}

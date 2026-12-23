@@ -72,7 +72,7 @@ export default function MerchantPage() {
   });
   const aiOwn = Object.values(c.ai).some((r) => r.using === 'merchant'), aiShared = Object.values(c.ai).some((r) => r.using === 'shared');
   return (
-    <>
+    <div className="mpage">
       <SetupChecklist s={c.setup} code={m.code} onMakeKey={makeKey} />
       <div className="card"><div className="head"><div><h2>{m.name} <span className="mcodepill">{m.code}</span></h2>
         <div className="sub">{T("Everything LiveChat needs to reach this merchant's bot.")}</div></div>
@@ -140,7 +140,7 @@ export default function MerchantPage() {
         <label className="fld"><span>{T('Type the merchant code {c} to confirm', { c: m.code })}</span><input autoFocus value={arch} onChange={(e) => setArch(e.target.value)} aria-label={T('Merchant code')} /></label>
         <div className="head" style={{ marginTop: 12 }}><button className="btn" type="button" onClick={() => setArch(null)}>{T('Cancel')}</button>
           <button className="btn danger" type="button" disabled={arch.trim().toUpperCase() !== m.code || busy === 'archive'} onClick={archive}>{T(busy === 'archive' ? 'Archiving…' : 'Archive merchant')}</button></div></Modal>}
-    </>
+    </div>
   );
 }
 
