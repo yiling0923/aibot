@@ -127,3 +127,17 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;box
 .whoami small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
 .whoami .btn{white-space:nowrap;padding:4px 9px;flex:none}
 .brand{font-size:13px;letter-spacing:-.02em}.sidetoggle{width:26px;height:26px}
+
+/* menu: fixed (no scrolling), a little more room */
+.side,.side .nav{overflow:hidden}
+.side{gap:14px}
+.nav{gap:12px}
+.nav .gl{padding:0 10px 5px}
+.nav button{padding:8px 10px}
+.eyebrow{margin:0 0 -4px}
+.main{padding-top:16px;gap:12px}
+.pairing .phead2{padding-top:2px}
+.pairing .ptitle{margin-top:4px}
+.pairing .phead2 .sub{margin-top:4px}
+.pairing .ptabs{margin-top:10px}
+.pagetitle{margin-top:4px}
