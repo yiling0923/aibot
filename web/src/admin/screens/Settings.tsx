@@ -76,7 +76,7 @@ function Form() {
   const discard = () => { setS(clone(base.current)); if (b) setF({ name: b.name, domain: b.domain, limit: b.monthlyTokenLimit === null ? '' : String(b.monthlyTokenLimit), retention: b.retentionDays ? String(b.retentionDays) : '', currency: b.currency || 'RM', languages: new Set(b.languages) }); p.toast(T('Changes discarded')); };
   const basicsDirty = basicsDirty0();
   function basicsDirty0() { return !!b && (f.name !== b.name || f.domain !== b.domain || f.limit !== (b.monthlyTokenLimit === null ? '' : String(b.monthlyTokenLimit)) || f.retention !== (b.retentionDays ? String(b.retentionDays) : '') || f.currency !== (b.currency || 'RM') || [...f.languages].sort().join() !== [...b.languages].sort().join()); }
-  const side = (_tab: string, body: React.ReactNode) => <div className="rcol">{body}</div>;          // the cards of a tab, one under the other
+  const side = (_tab: string, body: React.ReactNode) => <div className="repl rcol">{body}</div>;          // the cards of a tab, one under the other
   const TABS: [string, string][] = [['general', T('General')], ['replies', T('Replies')], ['handoff', T('Handoff')], ['ai', T('AI help')], ['messages', T('Messages')]];
   const cur = TABS.some(([k]) => k === tab) ? tab : 'general';
   return (
