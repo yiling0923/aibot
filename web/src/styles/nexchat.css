@@ -63,3 +63,7 @@ th{font-size:10.5px}
 .pairing .slot{font-size:11.5px}
 .pairing .newp{font-size:13px;padding:13px}
 .pairing .pbar{font-size:12.5px;padding:9px 14px}
+
+/* the nexchat page background: a soft blue tint at the top */
+.content{background:linear-gradient(180deg,#eef4ff 0,var(--bg) 240px)}
+.topbar{background:rgba(255,255,255,.85);backdrop-filter:blur(6px)}

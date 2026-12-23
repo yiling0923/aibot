@@ -30,7 +30,7 @@ export default function Pairing() {
   const [d, setD] = useState<Page | null>(null); const [err, setErr] = useState('');
   const [pairs, setPairs] = useState<Pair[]>([]); const [sel, setSel] = useState('');
   const [cov, setCov] = useState<Page['coverage']>({}); const [changed, setChanged] = useState(false);
-  const [busy, setBusy] = useState<'' | 'sync' | 'publish'>(''); const [over, setOver] = useState('');
+  const [tab, setTab] = useState<'' | 'pairs' | 'conn'>(''); const [busy, setBusy] = useState<'' | 'sync' | 'publish'>(''); const [over, setOver] = useState('');
   const [test, setTest] = useState(''); const [hit, setHit] = useState<{ draft: Match | null; live: Match | null } | null>(null);
   const [conn, setConn] = useState({ baseUrl: '', token: '' }); const loaded = useRef(false); const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const merchant = p.merchant;
@@ -89,29 +89,41 @@ export default function Pairing() {
 
   if (err) return <div className="card"><h2>{t('Keyword pairing')}</h2><div className="sub">{err}</div></div>;
   if (!d) return <div className="card"><div className="sub">{t('Loading…')}</div></div>;
-  const c = cov[sel];
+  const c = cov[sel]; const showConn = tab ? tab === 'conn' : !d.connection.configured;
 
   return (
     <div className="pairing">
-      <div className="pcard phead">
-        <div>
-          <h2>{t('Keyword pairing')} · {p.M.name}</h2>
-          <div className="sub">{t('Pair the words customers use. The bot follows your pairs to understand each question.')}</div>
-        </div>
-        <div className="prow-h">
-          {d.connection.configured ? <><span className="sub">✓ {t('Keywords from LiveChat · updated {when}', { when: ago(d.syncedAt, t) })}</span><button className="btn sm" type="button" disabled={busy === 'sync'} onClick={sync}>{busy === 'sync' ? t('Getting…') : t('Sync now')}</button></> : null}
+      <div className="phead2">
+        <div className="eyebrow">{t('Workspace')}</div>
+        <div className="ptitle"><h1>{t('Keyword pairing')} · {p.M.name}</h1>
+          <div className="prow-h">{d.connection.configured ? <><span className="sub">✓ {t('Keywords from LiveChat · updated {when}', { when: ago(d.syncedAt, t) })}</span><button className="btn sm" type="button" disabled={busy === 'sync'} onClick={sync}>{busy === 'sync' ? t('Getting…') : t('Sync now')}</button></> : null}</div></div>
+        <div className="sub">{t('Pair the words customers use. The bot follows your pairs to understand each question.')}</div>
+        <div className="ptabs" role="tablist">
+          <button type="button" role="tab" aria-selected={!showConn} onClick={() => setTab('pairs')}>{t('Pairs')}</button>
+          <button type="button" role="tab" aria-selected={showConn} onClick={() => setTab('conn')}>{t('LiveChat connection')}</button>
         </div>
       </div>
 
-      {!d.connection.configured ? (
-        <div className="pcard">
-          <h3>{t('Connect to LiveChat')}</h3>
-          {p.isAdmin ? <>
-            <div className="sub">{t('LiveChat already catches the keywords. Give the bot the address and the open API token of this merchant, and it reads them from there.')}</div>
-            <div className="pconn"><input aria-label={t('LiveChat address')} placeholder="https://livechat.example.com" value={conn.baseUrl} onChange={(e) => setConn({ ...conn, baseUrl: e.target.value })} />
-              <input aria-label={t('Open API token')} type="password" placeholder={t('Open API token (kept secret)')} value={conn.token} onChange={(e) => setConn({ ...conn, token: e.target.value })} />
-              <button className="btn pri" type="button" onClick={saveConn}>{t('Save')}</button></div></>
-            : <div className="sub">{t('An admin needs to connect this merchant to LiveChat first.')}</div>}
+      {showConn ? (
+        <div className="pgrid2">
+          <div className="pcard setcard">
+            <div className="chd"><span className="ico-tile">⇄</span><div><h3>{d.connection.configured ? t('LiveChat connection') : t('Connect to LiveChat')}</h3>
+              <div className="sub">{t('LiveChat already catches the keywords. Give the bot the address and the open API token of this merchant, and it reads them from there.')}</div></div></div>
+            {p.isAdmin ? <>
+              <div className="srow"><div><b>{t('LiveChat address')}</b><div className="sub">{t('The web address of LiveChat, for example https://livechat.example.com')}</div></div>
+                <input aria-label={t('LiveChat address')} placeholder="https://livechat.example.com" value={conn.baseUrl} onChange={(e) => setConn({ ...conn, baseUrl: e.target.value })} /></div>
+              <div className="srow"><div><b>{t('Open API token')}</b><div className="sub">{d.connection.last4 ? t('A token is saved (ends with {l}). Type a new one only to replace it.', { l: d.connection.last4 }) : t('One token for this merchant. It is kept secret.')}</div></div>
+                <input aria-label={t('Open API token')} type="password" placeholder={t('Open API token (kept secret)')} value={conn.token} onChange={(e) => setConn({ ...conn, token: e.target.value })} /></div>
+              <div className="srow end"><span /><button className="btn pri" type="button" onClick={saveConn}>{t('Save')}</button></div></>
+              : <div className="srow"><div className="sub">{t('An admin needs to connect this merchant to LiveChat first.')}</div></div>}
+          </div>
+          <div className="pcard setcard"><div className="chd"><span className="ico-tile">i</span><div><h3>{t('Connection details')}</h3><div className="sub">{t('What the bot has read so far.')}</div></div></div>
+            <div className="kv"><span>{t('Status')}</span><b className={d.connection.configured ? 'okc' : ''}>{d.connection.configured ? '● ' + t('Connected') : t('Not connected')}</b></div>
+            <div className="kv"><span>{t('Keywords')}</span><b>{d.keywords.length}</b></div>
+            <div className="kv"><span>{t('Last read')}</span><b>{ago(d.syncedAt, t)}</b></div>
+            <div className="kv"><span>{t('Pairs live')}</span><b>{d.livePairs}</b></div>
+            {d.connection.configured ? <div className="srow end"><span /><button className="btn sm" type="button" disabled={busy === 'sync'} onClick={sync}>{busy === 'sync' ? t('Getting…') : t('Sync now')}</button></div> : null}
+          </div>
         </div>
       ) : !d.keywords.length ? (
         <div className="pcard"><div className="sub">{t('No keywords yet. Press Sync now to read them from LiveChat.')}</div></div>

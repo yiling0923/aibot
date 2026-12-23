@@ -32,3 +32,25 @@
 .pairing .pbar{position:sticky;bottom:8px;background:#14233f;color:#fff;border-radius:12px;padding:11px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .pairing .pbar .liveg{color:#7be0a8}.pairing .pbtns{display:flex;gap:8px}
 @media (max-width:900px){.pairing .pboard{grid-template-columns:1fr}.pairing .pr,.pairing .lanes{grid-template-columns:1fr}.pairing .arr{display:none}.pairing .newp{margin-right:0}}
+
+/* nexchat page pattern: small label, big title, underlined tabs; cards with an icon tile; settings as rows */
+.pairing .phead2{padding:2px 2px 0}
+.pairing .eyebrow{color:var(--pmuted);font-size:12.5px;margin-bottom:2px}
+.pairing .ptitle{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pairing h1{margin:0;font-size:22px;letter-spacing:-.02em}
+.pairing .ptabs{display:flex;gap:6px;margin-top:12px;border-bottom:1px solid var(--pline2)}
+.pairing .ptabs button{border:0;background:none;padding:9px 14px;font-weight:600;font-size:13px;color:var(--pmuted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.pairing .ptabs button[aria-selected="true"]{color:var(--pb);border-bottom-color:var(--pb)}
+.pairing .pgrid2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.pairing .setcard{padding:0}
+.pairing .chd{display:flex;gap:12px;align-items:flex-start;padding:16px 20px;border-bottom:1px solid var(--pline2)}
+.pairing .chd h3{margin:0 0 2px;font-size:14.5px}
+.pairing .ico-tile{width:30px;height:30px;border-radius:8px;background:#f1f5fb;display:grid;place-items:center;color:var(--pmuted);font-weight:700;flex:none}
+.pairing .srow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--pline2)}
+.pairing .srow:last-child{border-bottom:0}.pairing .srow.end{justify-content:end}
+.pairing .srow b{font-size:13px;font-weight:600}
+.pairing .srow input{border:1px solid var(--pline);border-radius:10px;padding:9px 12px;font-size:13px;width:100%;background:#fff}
+.pairing .kv{display:flex;justify-content:space-between;gap:10px;padding:11px 20px;border-bottom:1px solid var(--pline2);font-size:13px}
+.pairing .kv span{color:var(--pmuted)}
+@media (max-width:900px){.pairing .pgrid2{grid-template-columns:1fr}.pairing .srow{grid-template-columns:1fr}}
+.pairing .srow.end .btn{justify-self:end}
