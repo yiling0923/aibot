@@ -1,0 +1,39 @@
+/* The nexchat look for the whole panel (branch keyword-pairing): white menu with small section titles, a light blue pill for the page you are on,
+   blue buttons, white cards on a very light background, a clean top bar. Loaded after admin.css, so it only has to say what is different. */
+:root{--accent:#2563eb;--accentfg:#fff;--infobg:#eaf1ff;--sans:'Inter','Instrument Sans',system-ui,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f7f9fc;--surface:#fff;--surface2:#eef2f7;--line:#e3e8ef;--fg:#0f172a;--muted:#64748b}}
+:root[data-theme="light"]{--bg:#f7f9fc;--surface:#fff;--surface2:#eef2f7;--line:#e3e8ef;--fg:#0f172a;--muted:#64748b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent:#5b9bff;--accentfg:#06142e}}
+:root[data-theme="dark"]{--accent:#5b9bff;--accentfg:#06142e}
+
+/* left menu */
+.side{padding:14px 12px;gap:14px}
+.logo{background:var(--accent);border-radius:10px;width:34px;height:34px}
+.brand{font-size:17px;letter-spacing:-.02em}
+.nav{gap:14px}
+.nav .gl{font-size:10.5px;letter-spacing:.09em;color:#8a97a8;padding:0 12px 6px}
+.nav button{padding:9px 12px;border-radius:10px;font-weight:500;font-size:14px;color:#334155}
+.nav button svg{opacity:.7}
+.nav button:hover{background:var(--surface2)}
+.nav button[aria-current="page"]{background:var(--infobg);color:var(--accent);font-weight:600}
+.nav button[aria-current="page"] svg{opacity:1}
+.side-foot{border-top:1px solid var(--line)}
+.whoami b{font-weight:600}
+
+/* top bar */
+.topbar{background:var(--surface);padding:8px 24px;gap:12px}
+.merchtop{display:flex;align-items:center;gap:10px;margin-right:auto}
+.merchtop>span{display:none}
+.merchtop select,.merch-fixed{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-weight:600;min-width:150px}
+.vchip{background:#e8f6ee;color:#15803d}
+.langsw button[aria-pressed="true"]{background:var(--accent);color:var(--accentfg)}
+.topbar #publish{border-radius:10px}
+
+/* pages and cards */
+.main{padding:20px 24px 60px}
+.card,.pairing .pcard{border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.btn{border-radius:10px}
+.btn.pri{box-shadow:none}
+select,input[type=text],input[type=search],input[type=number],input[type=password],textarea{background:var(--surface);border-radius:10px}
+.pill,.badge{border-radius:99px}
+h1,h2{letter-spacing:-.015em}

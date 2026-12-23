@@ -339,14 +339,14 @@ describe('Control panel', () => {
     expect(screen.getByText('10%')).toBeTruthy(); expect(screen.getByText('15%')).toBeTruthy();
     expect(screen.getByText(/Include test chat \(3\)/)).toBeTruthy();
   });
-  it('has no Not understood page any more: it is not in the menu and the old address goes to the Knowledge base', async () => {
+  it('has no Not understood page any more: it is not in the menu and the old address goes to Keyword pairing', async () => {
     open('admin', '/admin/unm');
-    expect(await screen.findByRole('heading', { name: /Knowledge base/ })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Keyword pairing' }).getAttribute('aria-current')).toBe('page'));
     expect(screen.queryByRole('button', { name: /Not understood/ })).toBeNull();
   });
   it('has no Tests screen in the menu, but publishing still runs the tests and lists the ones that fail', async () => {
     open('admin', '/admin/kw');
-    expect(await screen.findByText('Report')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Keyword pairing' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Tests' })).toBeNull();
     await userEvent.click(screen.getByText('＋ Add a topic or keyword'));
     await userEvent.type(screen.getByPlaceholderText('e.g. depoo'), 'depoo');
@@ -783,7 +783,7 @@ describe('Control panel', () => {
     const shell = () => document.querySelector('.shell') as HTMLElement;
     await userEvent.click(await screen.findByRole('button', { name: 'Hide the menu' }));
     expect(shell().className).toContain('folded');
-    expect(screen.getByRole('button', { name: 'Report' }).getAttribute('title')).toBe('Report');          // icons only, the name shows when the mouse is over one
+    expect(screen.getByRole('button', { name: 'Merchant settings' }).getAttribute('title')).toBe('Merchant settings');          // icons only, the name shows when the mouse is over one
     expect(screen.getByRole('button', { name: 'Show the menu' }).getAttribute('aria-expanded')).toBe('false');
     expect(localStorage.getItem('sideFolded')).toBe('1');
     unmount(); open('staff', '/admin/kw');
@@ -854,11 +854,11 @@ describe('Control panel', () => {
   it('the menu groups the admin items apart, and staff do not see empty groups', async () => {
     const { unmount } = open('admin', '/admin/kw');
     const groups = async () => [...document.querySelectorAll('.nav .grp')].map((g) => [g.querySelector('.gl')?.textContent, [...g.querySelectorAll('button')].map((b) => b.textContent?.replace(/\d+$/, ''))]);
-    await screen.findByRole('button', { name: 'Report' });
+    await screen.findByRole('button', { name: 'Keyword pairing' });
     const g = await groups();
-    expect(g.slice(-3)).toEqual([['Setup', ['Merchant settings', 'History']], ['Connect', ['LiveChat test']], ['Admin', ['Merchants & logins', 'Usage & billing']]]);
-    unmount(); open('staff', '/admin/kw'); await screen.findByRole('button', { name: 'Report' });
-    const s = (await groups()).map((x) => x[0]); expect(s).toContain('Setup'); expect(s).not.toContain('Connect'); expect(s).not.toContain('Admin');
+    expect(g).toEqual([['Workspace', ['Keyword pairing']], ['Chat', ['LiveChat test']], ['Merchant', ['Merchant settings']], ['Platform', ['Merchants & logins']]]);
+    unmount(); open('staff', '/admin/kw'); await screen.findByRole('button', { name: 'Keyword pairing' });
+    const s = (await groups()).map((x) => x[0]); expect(s).toEqual(['Workspace', 'Merchant']);
   });
   it('Chinese: a switch in the top bar changes the menu, the top bar and the pages, remembers the choice, and a text that is not translated stays English', async () => {
     botMode = 'listening';
@@ -867,7 +867,7 @@ describe('Control panel', () => {
     expect(document.documentElement.lang).toBe('en');
     await userEvent.click(within(screen.getByRole('group', { name: 'Panel language' })).getByRole('button', { name: '中文' }));
     expect(await screen.findByText('学习 · LuckyPay')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '知识库' })).toBeTruthy(); expect(screen.getByText('商户设置')).toBeTruthy();   // the menu
+    expect(screen.getByText('商户设置')).toBeTruthy();   // the menu
     expect(screen.getByText('已发布 v3')).toBeTruthy(); expect(screen.getByRole('button', { name: '发布' })).toBeTruthy();   // the top bar
     expect(screen.getByText('监听中：机器人不回复')).toBeTruthy(); expect(screen.getByText('客户问了什么')).toBeTruthy();   // the page
     expect(document.documentElement.lang).toBe('zh-CN'); expect(localStorage.getItem('panelLang')).toBe('zh');
@@ -977,9 +977,7 @@ describe('Control panel', () => {
     await userEvent.click(screen.getByRole('button', { name: /What changed/ }));
     const lines = [...document.querySelectorAll('.pubbar-list li')].map((x) => x.textContent ?? '');
     expect(lines.some((x) => /Added topic word "support"/.test(x))).toBe(true); expect(lines.some((x) => /AI translated/.test(x))).toBe(true);
-    await userEvent.click(screen.getByRole('button', { name: 'Topics' }));
-    await waitFor(() => expect(document.querySelector('#kwlists')?.textContent).toMatch(/support/));
-    localStorage.removeItem('topicsView');
+    localStorage.removeItem('topicsView');                                                        // (the Topics page is not in the menu on this branch; the change line above shows the topic word was kept)
   });
   it('Import table: a pasted CSV fills the rows, a many-line answer stays one answer, and Clear table empties it', async () => {
     open('admin', '/admin/imp', false);

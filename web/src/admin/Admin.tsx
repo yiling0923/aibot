@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import '../styles/admin.css';
+import '../styles/nexchat.css';
 import { api } from '../lib/api';
 import { PanelProvider, usePanel } from './store';
 import { tChange } from './changes';
@@ -23,13 +24,12 @@ import Guide from './screens/Guide';
 import Learning from './screens/Learning';
 import Pairing from './screens/Pairing';
 
+/** On this branch the menu keeps only what keyword pairing needs. The other pages are still in the code (and on main); they are just not in the menu. */
 const NAV_GROUPS: [string, [string, string][]][] = [
-  ['Answers', [['kb', 'Knowledge base'], ['imp', 'Import'], ['guide', 'Import guide'], ['learn', 'Learning']]],
-  ['Words', [['pair', 'Keyword pairing'], ['kw', 'Topics'], ['store', 'Keywords'], ['rank', 'Keyword ranking']]],
-  ['Check', [['report', 'Report']]],
-  ['Setup', [['set', 'Merchant settings'], ['hist', 'History']]],
-  ['Connect', [['lchat', 'LiveChat test']]],
-  ['Admin', [['users', 'Merchants & logins'], ['billing', 'Usage & billing']]],
+  ['Workspace', [['pair', 'Keyword pairing']]],
+  ['Chat', [['lchat', 'LiveChat test']]],
+  ['Merchant', [['set', 'Merchant settings']]],
+  ['Platform', [['users', 'Merchants & logins']]],
 ];
 
 export default function Admin() {
@@ -111,7 +111,7 @@ function Shell() {
             </div>
           ) : null}
           <Routes>
-            <Route index element={<Navigate to="kb" replace />} />
+            <Route index element={<Navigate to="pair" replace />} />
             <Route path="kb" element={<Kb />} />
             <Route path="imp" element={<Import />} />
             <Route path="pair" element={<Pairing />} />
@@ -127,7 +127,7 @@ function Shell() {
             <Route path="guide" element={<Guide />} />
             <Route path="learn" element={<Learning />} />
             <Route path="hist" element={<History />} />
-            <Route path="*" element={<Navigate to="/admin/kb" replace />} />
+            <Route path="*" element={<Navigate to="/admin/pair" replace />} />
           </Routes>
         </main>
       </div>
