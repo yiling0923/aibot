@@ -36,7 +36,7 @@ export function subWords(sentences: string[], main: string, spellings: string[],
     }
     for (const w of seen) count.set(w, (count.get(w) ?? 0) + 1);
   }
-  const rows = [...count].filter(([, n]) => n >= 2).sort((x, y) => y[1] - x[1] || x[0].length - y[0].length);
+  const rows = [...count].filter(([, n]) => n >= 2).sort((x, y) => y[1] - x[1] || y[0].length - x[0].length);
   // A pair of words that nearly always appears with just one word of it adds nothing: keep the longer one when the counts are close.
   const keep: { word: string; n: number }[] = [];
   for (const [word, n] of rows) {

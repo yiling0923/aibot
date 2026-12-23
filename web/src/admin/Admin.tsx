@@ -21,10 +21,11 @@ import History from './screens/History';
 import Report from './screens/Report';
 import Guide from './screens/Guide';
 import Learning from './screens/Learning';
+import Pairing from './screens/Pairing';
 
 const NAV_GROUPS: [string, [string, string][]][] = [
   ['Answers', [['kb', 'Knowledge base'], ['imp', 'Import'], ['guide', 'Import guide'], ['learn', 'Learning']]],
-  ['Words', [['kw', 'Topics'], ['store', 'Keywords'], ['rank', 'Keyword ranking']]],
+  ['Words', [['pair', 'Keyword pairing'], ['kw', 'Topics'], ['store', 'Keywords'], ['rank', 'Keyword ranking']]],
   ['Check', [['report', 'Report']]],
   ['Setup', [['set', 'Merchant settings'], ['hist', 'History']]],
   ['Connect', [['lchat', 'LiveChat test']]],
@@ -113,6 +114,7 @@ function Shell() {
             <Route index element={<Navigate to="kb" replace />} />
             <Route path="kb" element={<Kb />} />
             <Route path="imp" element={<Import />} />
+            <Route path="pair" element={<Pairing />} />
             <Route path="kw" element={<Topics />} />
             <Route path="store" element={<Keywords />} />
             <Route path="rank" element={<Ranking />} />

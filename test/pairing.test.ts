@@ -6,7 +6,7 @@ import { migrate } from '../src/db/migrate';
 import { seed, DEMO_ADMIN, DEMO_STAFF_PASSWORD } from '../src/db/seed';
 import { buildApp } from '../src/server/app';
 import { bestPair, fits, hasPhrase, subWords, tokens, type Pair } from '../src/feed/words';
-import { publish, readPairs, saveConnection, saveDraft, syncFeed } from '../src/feed/store';
+import { readPairs, syncFeed } from '../src/feed/store';
 import { FeedClient, FeedError } from '../src/feed/client';
 import { Tenants } from '../src/db/tenants';
 
@@ -68,7 +68,7 @@ if (url) { pool = createPool(url, 6); try { await pool.query('select 1'); reacha
 
 describe.skipIf(!reachable)('keyword pairing: sync, pairs, publish, and the bot answering by them (needs TEST_DATABASE_URL)', () => {
   let app: FastifyInstance; let admin = ''; let staff = ''; let key = ''; let db = '';
-  const as = (cookie: string, method: 'GET' | 'POST' | 'PUT', path: string, payload?: object) => app.inject({ method, url: path, payload: payload as object, headers: { cookie } });
+  const as = (cookie: string, method: 'GET' | 'POST', path: string, payload?: object) => app.inject({ method, url: path, payload: payload as object, headers: { cookie } });
   const ask = (question: string, sid = 'p-1') => app.inject({ method: 'POST', url: '/api/v1/ai/ask', payload: { question, session_id: sid, history: [] }, headers: { authorization: 'Bearer ' + key } });
   const calls: string[] = [];
   beforeAll(async () => {
@@ -102,7 +102,7 @@ describe.skipIf(!reachable)('keyword pairing: sync, pairs, publish, and the bot 
   });
 
   it('saves draft pairs, counts the sentences they cover, and the bot does not answer by them until they are published', async () => {
-    const put = (await as(staff, 'PUT', '/api/admin/pairing/pairs', { merchant: 'MERCH_A', pairs: [
+    const put = (await as(staff, 'POST', '/api/admin/pairing/pairs', { merchant: 'MERCH_A', pairs: [
       { keyword: 'deposit', name: 'How to deposit', words: ['how'], answer: 'Open Deposit, pick a bank, pay, and send the receipt.' },
       { keyword: 'deposit', name: 'Deposit time', words: ['how', 'long'], answer: 'Usually within 5 minutes.' },
       { keyword: 'deposit', name: 'Empty', words: [] }] })).json();
@@ -122,10 +122,18 @@ describe.skipIf(!reachable)('keyword pairing: sync, pairs, publish, and the bot 
   });
 
   it('a changed draft is not live until it is published again', async () => {
-    await as(staff, 'PUT', '/api/admin/pairing/pairs', { merchant: 'MERCH_A', pairs: [{ keyword: 'deposit', name: 'How to deposit', words: ['how'], answer: 'NEW TEXT' }] });
+    await as(staff, 'POST', '/api/admin/pairing/pairs', { merchant: 'MERCH_A', pairs: [{ keyword: 'deposit', name: 'How to deposit', words: ['how'], answer: 'NEW TEXT' }] });
     expect((await ask('how to deposit?', 'p-d')).json().answer).toContain('pick a bank');
     await as(staff, 'POST', '/api/admin/pairing/publish', { merchant: 'MERCH_A' });
     expect((await ask('how to deposit??', 'p-e')).json().answer).toBe('NEW TEXT');
-    expect((await readPairs(pool!, db, true)).length).toBe(1); void saveDraft; void publish; void saveConnection;
+    expect((await readPairs(pool!, db, true)).length).toBe(1);
+  });
+
+  it('Undo puts the draft back to what is live', async () => {
+    await as(staff, 'POST', '/api/admin/pairing/pairs', { merchant: 'MERCH_A', pairs: [{ keyword: 'deposit', name: 'Other', words: ['minimum'], answer: 'x' }] });
+    expect((await as(staff, 'GET', '/api/admin/pairing?merchant=MERCH_A')).json().changed).toBe(true);
+    expect((await as(staff, 'POST', '/api/admin/pairing/revert', { merchant: 'MERCH_A' })).json().pairs).toBe(1);
+    const page = (await as(staff, 'GET', '/api/admin/pairing?merchant=MERCH_A')).json();
+    expect(page.changed).toBe(false); expect(page.pairs[0].name).toBe('How to deposit');
   });
 });

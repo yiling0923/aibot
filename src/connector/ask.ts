@@ -135,6 +135,16 @@ export async function ask(deps: AskDeps, merchant: string, body: Record<string, 
 
   let abandoned = false;
   const work = async (): Promise<AskResponse> => {
+    // Keyword pairs the merchant published: a customer message that fits a pair with an answer gets that answer (the pair with the most keywords wins).
+    if (!file && !state.session.handed && !state.session.closed) {
+      const pair = await matchLive(pool, tenant.db, question).catch(() => null);
+      if (pair?.answer) {
+        const kws = [pair.keyword, ...pair.words];
+        const res: AskResponse = { answer: pair.answer, confidence: 0.95, should_escalate: false, should_close: false, close_message: null, session_id: id, decision: 'answer', topic: pair.name, keywords: kws, choices: [], answer_id: null, cacheable: false, customer };
+        if (!abandoned) { await store.hear(merchant, question, state.lang ?? 'en', false, deps.source ?? 'live'); }
+        return res;
+      }
+    }
     if (!bot.engine.hasMerchant(merchant)) return fallback();
     const s = state.session;
     if (s.handed || s.closed) return { answer: '', confidence: 0, should_escalate: s.handed, should_close: s.closed, close_message: null, session_id: id, decision: 'silent', topic: null, keywords: [], choices: [], answer_id: null, cacheable: false, customer };
@@ -147,16 +157,6 @@ export async function ask(deps: AskDeps, merchant: string, body: Record<string, 
     state.choices = null;
     // A reply to the choices ("deposit", "depo", "2", "the first one") is read by the bot itself, so every channel behaves the same.
     s.fileNext = !!file;
-    // Keyword pairs the merchant published: a customer message that fits a pair with an answer gets that answer (the pair with the most keywords wins).
-    if (!file) {
-      const pair = await matchLive(pool, tenant.db, question).catch(() => null);
-      if (pair?.answer) {
-        const kws = [pair.keyword, ...pair.words];
-        const res: AskResponse = { answer: pair.answer, confidence: 0.95, should_escalate: false, should_close: false, close_message: null, session_id: id, decision: 'answer', topic: pair.name, keywords: kws, choices: [], answer_id: null, cacheable: false, customer };
-        if (!abandoned) { await store.hear(merchant, question, state.lang ?? 'en', false, deps.source ?? 'live'); }
-        return res;
-      }
-    }
     const turn: Turn | null = await bot.message(s, question);
     s.fileNext = false;
     if (!turn) return fallback();

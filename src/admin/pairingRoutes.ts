@@ -4,7 +4,7 @@ import type { RowDataPacket } from 'mysql2/promise';
 import type { Pool } from '../db/pool';
 import { Tenants, tbl } from '../db/tenants';
 import { FeedError } from '../feed/client';
-import { coverage, publish, readConnection, readPairs, saveConnection, saveDraft, spellingsMap, syncFeed, type FetchFn } from '../feed/store';
+import { coverage, publish, revert, readConnection, readPairs, saveConnection, saveDraft, spellingsMap, syncFeed, type FetchFn } from '../feed/store';
 import { bestPair, type Pair } from '../feed/words';
 
 const q = async <T extends RowDataPacket = RowDataPacket>(pool: Pool, sql: string, p: unknown[] = []) => (await pool.query<T[]>(sql, p))[0];
@@ -35,7 +35,7 @@ export function pairingRoutes(app: FastifyInstance, ctx: { pool: Pool; fetchFn?:
     };
   });
 
-  app.put<{ Body: { merchant?: string; pairs?: Partial<Pair>[] } }>('/api/admin/pairing/pairs', async (req, reply) => {
+  app.post<{ Body: { merchant?: string; pairs?: Partial<Pair>[] } }>('/api/admin/pairing/pairs', async (req, reply) => {
     const code = String(req.body?.merchant ?? ''), t = await tenantOf(req, reply, code); if (!t) return;
     const pairs = await saveDraft(pool, t.db, Array.isArray(req.body?.pairs) ? req.body.pairs : []);
     return { pairs, coverage: await coverage(pool, t.db, pairs), changed: !same(pairs, await readPairs(pool, t.db, true)) };
@@ -44,6 +44,12 @@ export function pairingRoutes(app: FastifyInstance, ctx: { pool: Pool; fetchFn?:
   app.post<{ Body: { merchant?: string } }>('/api/admin/pairing/publish', async (req, reply) => {
     const code = String(req.body?.merchant ?? ''), t = await tenantOf(req, reply, code); if (!t) return;
     return { live: await publish(pool, t.db) };
+  });
+
+  /** Undo: the draft goes back to what is live. */
+  app.post<{ Body: { merchant?: string } }>('/api/admin/pairing/revert', async (req, reply) => {
+    const code = String(req.body?.merchant ?? ''), t = await tenantOf(req, reply, code); if (!t) return;
+    return { pairs: await revert(pool, t.db) };
   });
 
   app.post<{ Body: { merchant?: string } }>('/api/admin/pairing/sync', async (req, reply) => {

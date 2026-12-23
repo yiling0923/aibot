@@ -83,6 +83,14 @@ export async function publish(pool: Pool, db: string): Promise<number> {
   return (await readPairs(pool, db, true)).length;
 }
 
+/** Undo: the draft list becomes a copy of what is live. */
+export async function revert(pool: Pool, db: string): Promise<number> {
+  const draft = tbl(db, 'kw_pairs');
+  await pool.query(`DELETE FROM ${draft}`);
+  await pool.query(`INSERT INTO ${draft}(keyword, name, words, answer, position) SELECT keyword, name, words, answer, position FROM ${tbl(db, 'kw_pairs_live')}`);
+  return (await readPairs(pool, db)).length;
+}
+
 export async function spellingsMap(pool: Pool, db: string): Promise<Map<string, string[]>> {
   const rows = await q(pool, `SELECT keyword, spellings FROM ${tbl(db, 'kw_feed_keywords')}`);
   return new Map(rows.map((r) => [String(r.keyword), json<string[]>(r.spellings, [])]));
