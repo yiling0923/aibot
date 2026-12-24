@@ -262,3 +262,40 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;box
 .main .ptable th{padding:9px 12px}
 .main .ptable tbody tr:not(:has(.kwempty)){height:64px}
 .main .ptable td{font-size:13px}
+/* Merchant settings: cards with icon header, one setting per row (name left, control right) */
+.main .sett{display:flex;flex-direction:column;gap:14px;max-width:none}
+.main .scard{background:var(--surface,#fff);border:1px solid #c9d3e2;border-radius:14px;overflow:hidden}
+.main .sch{display:flex;align-items:center;gap:11px;padding:13px 18px;border-bottom:1px solid #dfe5ef}
+.main .scard>.sch:last-child{border-bottom:0}
+.main .sch .sic{width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--accent,#2563eb) 12%,var(--surface,#fff));color:var(--accent,#2563eb);display:grid;place-items:center;font-weight:800;flex:none;font-size:14px}
+.main .sch .scb{flex:1;min-width:0}
+.main .sch h3{margin:0;font-size:14px}
+.main .sch .sub{margin-top:1px}
+.main .srw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px;align-items:center;padding:12px 18px;border-bottom:1px solid #e6ecf5}
+.main .srw:last-child,.main .sfull:last-child{border-bottom:0}
+.main .srw.dim{opacity:.55}
+.main .srl b{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
+.main .srl .sub{display:block;margin-top:1px}
+.main .src{min-width:0}
+.main .src input:not([type=range]):not([type=checkbox]),.main .src textarea{width:100%;box-sizing:border-box}
+.main .src input.rnum{width:100%}
+.main .src .switch{float:right}
+.main .src .sbadge{text-align:right}
+.main .src .sbadge .rval{display:inline-block;background:color-mix(in srgb,var(--accent,#2563eb) 12%,var(--surface,#fff));color:var(--accent,#2563eb);font-weight:800;border-radius:8px;padding:1px 9px}
+.main .src .slider{margin-top:4px}
+.main .sfull{padding:12px 18px;border-bottom:1px solid #e6ecf5}
+.main .sfull textarea{width:100%;box-sizing:border-box}
+.main .sflab{display:block;font-weight:700;font-size:13px;margin-bottom:5px}
+.main .sfull .presets{margin-top:2px}
+.main .stabs{display:flex;gap:4px;border-bottom:1px solid #dfe5ef;margin:6px 0 14px;background:none;padding:0;border-radius:0}
+.main .stabs button{border:0;background:none;border-radius:0;padding:8px 14px;font-weight:600;color:var(--muted,#5b6b82);margin-bottom:-1px;border-bottom:2px solid transparent;box-shadow:none}
+.main .stabs button[aria-selected=true]{color:var(--accent,#2563eb);border-bottom-color:var(--accent,#2563eb);background:none}
+.main .ltabs{margin:0}
+@media(max-width:800px){.main .srw{grid-template-columns:1fr;gap:8px}}
+/* settings: pill choices like the design */
+.main .sett .seg{display:flex;flex-wrap:wrap;gap:6px;background:none;padding:0;box-shadow:none}
+.main .sett .seg button{border:1px solid #b0bccf;background:var(--surface,#fff);border-radius:99px;padding:4px 14px;min-width:34px;font:inherit;font-weight:600;color:var(--fg,#16233a);cursor:pointer;box-shadow:none}
+.main .sett .seg button.on{background:var(--accent,#2563eb);color:#fff;border-color:var(--accent,#2563eb)}
+.main .sett .seg button:disabled{opacity:.55;cursor:default}
+.main .sett .rval{background:none;padding:0;border-radius:0;font-size:inherit;color:inherit;font-weight:inherit}
+.main .sett .sbadge .rval{font-size:13px}
