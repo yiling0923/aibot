@@ -84,8 +84,18 @@ export default function Pairing() {
   const row = d?.keywords.find((k) => k.keyword === sel);
   const terms = [sel, ...(row?.spellings ?? [])];
   const paired = new Set(pairs.flatMap((x) => x.sentences)); const free = sents.filter((x) => !paired.has(x.text));
-  const addSentence = (key: string, text: string) => edit((l) => l.map((x) => (x.key === key && !x.sentences.includes(text) ? { ...x, sentences: [...x.sentences, text] } : x)));
-  const newPair = (text: string) => edit((l) => [...l, { key: newKey(), keyword: sel, name: '', words: [], answer: '', sentences: [text] }]);
+  const addSentences = (key: string, texts: string[]) => edit((l) => l.map((x) => (x.key === key ? { ...x, sentences: [...x.sentences, ...texts.filter((t0, i) => !x.sentences.includes(t0) && texts.indexOf(t0) === i)] } : x)));
+  const newPair = (texts: string | string[]) => edit((l) => [...l, { key: newKey(), keyword: sel, name: '', words: [], answer: '', sentences: ([] as string[]).concat(texts) }]);
+  // Picking many sentences: Ctrl/Cmd-click one, Shift-click a range, Ctrl+A all shown, Esc or a plain click clears. They are dragged together.
+  const [picked, setPicked] = useState<string[]>([]); const anchor = useRef(-1);
+  const freeTexts = free.map((x) => x.text); const pickedNow = [...new Set(freeTexts.filter((x) => picked.includes(x)))];     // the same words sent twice are one sentence
+  useEffect(() => { if (!picked.length) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setPicked([]); }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, [picked.length]);
+  const pickClick = (e: React.MouseEvent, i: number, text: string) => {
+    if (e.ctrlKey || e.metaKey) { setPicked(pickedNow.includes(text) ? pickedNow.filter((x) => x !== text) : [...pickedNow, text]); anchor.current = i; return; }
+    if (e.shiftKey && anchor.current >= 0) { const [a, b] = [Math.min(anchor.current, i), Math.max(anchor.current, i)]; setPicked([...new Set([...pickedNow, ...freeTexts.slice(a, b + 1)])]); return; }
+    if (pickedNow.length) { setPicked([]); return; }
+    newPair(text);
+  };
   const addSub = (key: string) => {
     const w = subText.trim().toLowerCase(); setSubKey(''); setSubText(''); if (!w) return;
     edit((l) => l.map((x) => (x.key === key && !x.words.some((z) => wordOf(z).text === w) && x.keyword !== w ? { ...x, words: [...x.words, w] } : x)));
@@ -103,10 +113,22 @@ export default function Pairing() {
           <button key={v} type="button" role="menuitemradio" aria-checked={pos === v} className={pos === v ? 'on' : ''} onClick={() => { setPos(x.key, w, v); setPosOpen(''); }}>
             <b>{t(label)}</b><small>{t(hint)}</small></button>))}</span></> : null}
     </span></span>); };
-  const dragSentence = (e: React.DragEvent, text: string) => { e.dataTransfer.setData('text/plain', text); e.dataTransfer.effectAllowed = 'copy'; setDragging(true); };
+  const dragSentence = (e: React.DragEvent, text: string) => {
+    const many = pickedNow.includes(text) && pickedNow.length > 1 ? pickedNow : null;
+    e.dataTransfer.setData('text/plain', text); e.dataTransfer.effectAllowed = 'copy';
+    if (many) {      // the whole pick moves together, shown as a small stack with the number
+      e.dataTransfer.setData('application/x-sentences', JSON.stringify(many));
+      const g = document.createElement('div'); g.className = 'dragstack'; g.textContent = t('{n} sentences', { n: many.length }); document.body.appendChild(g);
+      try { e.dataTransfer.setDragImage(g, 12, 12); } catch { /* old browsers */ } setTimeout(() => g.remove(), 0);
+    }
+    setDragging(true);
+  };
   const drop = (e: React.DragEvent, key: string | 'new') => {
-    e.preventDefault(); setOver(''); setDragging(false); const w = e.dataTransfer.getData('text/plain'); if (!w) return;
-    if (key === 'new') newPair(w); else addSentence(key, w);
+    e.preventDefault(); setOver(''); setDragging(false); let list: string[] = []; try { list = JSON.parse(e.dataTransfer.getData('application/x-sentences') || '[]'); } catch { /* one sentence */ }
+    if (!list.length) { const w = e.dataTransfer.getData('text/plain'); if (!w) return; list = [w]; }
+    list = [...new Set(list)];
+    if (key === 'new') newPair(list); else addSentences(key, list);
+    if (list.length > 1) p.toast(t('{n} sentences added', { n: list.length })); setPicked([]);
   };
   const dragOver = (e: React.DragEvent, id: string) => { e.preventDefault(); if (over !== id) setOver(id); };
 
@@ -189,14 +211,14 @@ export default function Pairing() {
                   {d.keywords.map((k) => <option key={k.keyword} value={k.keyword}>{k.keyword} · {k.sentences}{pairs.some((x) => x.keyword === k.keyword) ? ' ✓' : ''}</option>)}</select>
               </div>
               <div className="pcard"><h3>{t('Customer sentences')}</h3>
-                <div className="sub">{t('Drag a sentence into a pair, or click it to start a new pair.')}</div>
+                <div className="sub">{t('Drag a sentence into a pair, or click it to start a new pair.')} {t('Ctrl-click or Shift-click to pick many.')}</div>
                 <input className="ssearch" aria-label={t('Search sentences')} placeholder={t('Search sentences…')} value={search} onChange={(e) => setSearch(e.target.value)} />
-                <div className="slist">{free.length ? free.map((x) => (
-                  <div key={x.id} className="srow2" draggable role="button" tabIndex={0} data-testid="sentence" aria-label={x.text}
-                    onDragStart={(e) => dragSentence(e, x.text)} onDragEnd={() => { setDragging(false); setOver(''); }} onClick={() => newPair(x.text)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') newPair(x.text); }}><span className="grip" aria-hidden>⋮⋮</span><span><Hl text={x.text} terms={terms} /></span></div>))
+                <div className="slist">{free.length ? free.map((x, i) => (
+                  <div key={x.id} className={'srow2' + (pickedNow.includes(x.text) ? ' picked' : '')} draggable role="button" tabIndex={0} data-testid="sentence" aria-label={x.text} aria-pressed={pickedNow.includes(x.text)}
+                    onDragStart={(e) => dragSentence(e, x.text)} onDragEnd={() => { setDragging(false); setOver(''); }} onClick={(e) => pickClick(e, i, x.text)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') newPair(x.text); else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); setPicked(freeTexts); } }}><span className="grip" aria-hidden>⋮⋮</span><span><Hl text={x.text} terms={terms} /></span></div>))
                   : <span className="sub">{sents.length ? t('Every sentence here is already in a pair.') : t('No sentences yet for this keyword.')}</span>}</div>
-                <div className="sub sfoot">{t('Showing {n} of {total} · {p} in pairs', { n: free.length, total: sentTotal, p: mine.reduce((a, x) => a + x.sentences.length, 0) })}</div>
+                <div className="sub sfoot">{t('Showing {n} of {total} · {p} in pairs', { n: free.length, total: sentTotal, p: mine.reduce((a, x) => a + x.sentences.length, 0) })}{pickedNow.length ? <> · <b className="pickn">{t('{n} selected', { n: pickedNow.length })}</b></> : null}</div>
               </div>
             </div>
 

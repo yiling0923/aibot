@@ -84,6 +84,21 @@ describe('Keyword pairing page', () => {
     await waitFor(() => expect(calls.find((c) => c.path === '/api/admin/pairing/connection')?.body).toEqual({ merchant: 'A', baseUrl: 'https://livechat.test', token: 'lci_x' }));
   });
 
+  it('Ctrl-click and Shift-click pick many sentences; dragging one of them drops all on a pair or on "New pair"; Esc or a plain click clears the pick', async () => {
+    view(); const rows = await screen.findAllByTestId('sentence');
+    fireEvent.click(rows[0], { ctrlKey: true }); fireEvent.click(rows[2], { shiftKey: true });
+    expect(screen.getAllByTestId('sentence').filter((r) => r.classList.contains('picked')).length).toBe(3); expect(screen.getByText('3 selected')).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' }); expect(screen.queryByText('3 selected')).toBeNull();
+    fireEvent.click(rows[0], { ctrlKey: true }); fireEvent.click(rows[1], { ctrlKey: true });
+    fireEvent.click(rows[2]);                                                          // a plain click only clears the pick, it does not start a pair
+    expect(screen.queryByText('2 selected')).toBeNull(); expect(screen.queryAllByTestId('pair').length).toBe(0);
+    fireEvent.click(rows[0], { ctrlKey: true }); fireEvent.click(rows[1], { ctrlKey: true });
+    const store: Record<string, string> = {};
+    fireEvent.dragStart(rows[0], { dataTransfer: { setData: (k: string, v: string) => { store[k] = v; }, setDragImage: () => undefined, effectAllowed: '' } });
+    expect(JSON.parse(store['application/x-sentences']).length).toBe(2);
+    fireEvent.drop(screen.getByText(/New pair: drop a sentence here/).closest('.newp')!, { dataTransfer: { getData: (k: string) => store[k] ?? '', setData: () => undefined, effectAllowed: '' } });
+    expect(screen.getAllByTestId('pair').length).toBe(1); expect(screen.getAllByTestId('sentence').length).toBe(1);   // one new pair holds both; they left the list
+  });
   it('"Try a sentence" says which pair fits', async () => {
     view(); const input = await screen.findByLabelText('Try a sentence');
     fireEvent.change(input, { target: { value: 'depo how' } }); fireEvent.click(screen.getByRole('button', { name: 'Check' }));

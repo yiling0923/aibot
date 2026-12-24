@@ -200,3 +200,8 @@
 .pairing .posmenu button:hover{background:#f1f5fc}.pairing .posmenu button.on{background:#e8f0fe}.pairing .posmenu button.on b{color:#1f5fcc}
 
 .pairing .pc:has(.posmenu){overflow:visible}
+
+/* picking many sentences */
+.pairing .srow2.picked{background:#e3eeff;border-color:var(--pb)}
+.pairing .pickn{color:var(--pb)}
+.dragstack{position:fixed;top:-100px;left:-100px;background:#fff;border:1px solid #1f6fe0;border-radius:9px;padding:7px 12px;font:600 13px Inter,system-ui,sans-serif;color:#16233a;box-shadow:3px 3px 0 #cfe0fb,6px 6px 0 #e3eeff}
