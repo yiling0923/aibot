@@ -27,6 +27,8 @@ export const config = {
   /** How often old conversations are deleted, for merchants that set a retention (milliseconds, 0 = never). */
   /** How often the bot reads each merchant's LiveChat keyword feed by itself (ms). 0 = only when someone presses Sync now. */
   feedSyncMs: Number(process.env.FEED_SYNC_MS ?? 5 * 60_000),
+  auditKeepDays: Number(process.env.AUDIT_KEEP_DAYS ?? 90),
+  trustProxy: /^(1|true|yes)$/i.test(process.env.TRUST_PROXY ?? ''),   // set when the panel runs behind nginx/Apache so the audit log sees the visitor's real address
   retentionSweepMs: Number(process.env.RETENTION_SWEEP_MS ?? 6 * 3600_000),
   askTimeoutMs: Number(process.env.ASK_TIMEOUT_MS ?? 8000),
   openaiKey: process.env.OPENAI_API_KEY ?? '',

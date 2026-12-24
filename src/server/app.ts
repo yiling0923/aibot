@@ -33,6 +33,7 @@ import { pairingRoutes } from '../admin/pairingRoutes';
 import { MerchantApiStore } from '../bot/merchantApiHttp';
 import { fakeMerchantApi } from '../bot/merchantApi';
 import { peopleRoutes } from '../admin/people';
+import { auditRoutes, purgeAudit } from '../admin/audit';
 import { checkLogin } from '../auth/users';
 import { COOKIE, clearCookie, makeSession, parseCookies, readSession, sessionCookie, type SessionUser } from '../auth/session';
 import '../auth/types';
@@ -58,7 +59,7 @@ export interface AppOptions { pool?: Pool; logger?: boolean; ai?: AiService }
 
 export async function buildApp(opts: AppOptions = {}) {
   const pool = opts.pool ?? createPool();
-  const app = Fastify({ logger: opts.logger ?? true });
+  const app = Fastify({ logger: opts.logger ?? true, trustProxy: config.trustProxy });
   // A crash inside an admin screen shows its real reason to a signed-in admin (and is logged); everyone else only sees the usual short error.
   app.setErrorHandler((error, req, reply) => {
     const err = error as Error & { statusCode?: number }, status = err.statusCode ?? 500;
@@ -88,6 +89,7 @@ export async function buildApp(opts: AppOptions = {}) {
   merchantApiRoutes(app, { pool, api: merchantApis, reloadBot: () => getBot(true) });
   learningRoutes(app, { pool });
   pairingRoutes(app, { pool, getBot, store, timeoutMs: config.askTimeoutMs });
+  auditRoutes(app, { pool });
   peopleRoutes(app, { pool, reloadBot: () => getBot(true) });
   connectorRoutes(app, { pool, getBot, store, timeoutMs: config.askTimeoutMs });
   billingRoutes(app, { pool, onPriceChange: () => usage.forgetPrices() });
@@ -242,6 +244,7 @@ export async function buildApp(opts: AppOptions = {}) {
   });
 
   if (config.retentionSweepMs > 0) {      // old conversations are deleted for the merchants that set a retention
+    const au = setInterval(() => { void purgeAudit(pool).catch(() => undefined); }, config.retentionSweepMs); au.unref(); app.addHook('onClose', async () => clearInterval(au)); void purgeAudit(pool).catch(() => undefined);
     const r = setInterval(() => { void purgeOldChats(pool).catch(() => undefined); }, config.retentionSweepMs); r.unref(); app.addHook('onClose', async () => clearInterval(r));
   }
   if (config.livechatSyncMs > 0) {      // a change made in LiveChat reaches the bot within a minute, without anyone opening a page
