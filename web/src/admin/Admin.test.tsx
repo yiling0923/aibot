@@ -941,7 +941,7 @@ describe('Control panel', () => {
     localStorage.setItem('panelLang', 'zh');
     const { unmount } = open('admin', '/admin/users');
     expect(await screen.findByText('每个商户都有自己的答案、词库和设置。打开商户可连接 LiveChat 并设置它的 AI 密钥。')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /添加商户/ })).toBeTruthy(); expect(screen.getByRole('columnheader', { name: '今天的聊天' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /添加商户/ })).toBeTruthy(); expect(screen.getByRole('columnheader', { name: '规模' })).toBeTruthy();
     unmount(); open('admin', '/admin/merchants/A');
     expect(await screen.findByLabelText('设置清单')).toBeTruthy(); expect(await screen.findByText('LiveChat 连接')).toBeTruthy();
     localStorage.removeItem('panelLang');

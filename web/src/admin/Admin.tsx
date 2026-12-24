@@ -116,7 +116,6 @@ function Shell() {
             </div>
           ) : null}
           {view !== 'pair' && groupOf(view) ? <div className="eyebrow">{t(groupOf(view)!)}</div> : null}
-          {view === 'users' ? <h1 className="pagetitle">{t('Merchants & logins')}</h1> : null}
           <Routes>
             <Route index element={<Navigate to="pair" replace />} />
             <Route path="kb" element={<Kb />} />

@@ -734,7 +734,7 @@ export const ZH: Record<string, string> = {
   'left out on purpose': '特意不处理',
   'Search a word': '搜索词',
   'Filter keywords': '筛选关键词',
-  'All languages': '所有语言',
+  'All languages': '所有语言', 'Defaults': '默认设置', 'Scale': '规模', 'Actions': '操作', 'Country not chosen': '未选择国家',
   'Show words nobody typed': '显示没人输入过的词',
   'The word "{w}" itself: {n}': '词“{w}”本身：{n}',
   'times heard': '次',
