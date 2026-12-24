@@ -26,7 +26,7 @@ import Pairing from './screens/Pairing';
 
 /** On this branch the menu keeps only what keyword pairing needs. The other pages are still in the code (and on main); they are just not in the menu. */
 const NAV_GROUPS: [string, [string, string][]][] = [
-  ['Workspace', [['pair', 'Keyword pairing']]],
+  ['Workspace', [['pair', 'Keyword pairing'], ['kb', 'Knowledge base']]],
   ['Chat', [['lchat', 'LiveChat test']]],
   ['Merchant', [['set', 'Merchant settings']]],
   ['Platform', [['users', 'Merchants & logins']]],
