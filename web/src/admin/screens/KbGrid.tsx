@@ -103,7 +103,6 @@ export default function KbGrid({ list, onOpen }: { list: Entry[]; onOpen: (e: En
 
   return (
     <div className="card" aria-label={T('Table editor')}>
-      <div className="gtools">        <span className="sub">{T('The columns are the languages of this merchant. Change them in the Languages tab.')}</span></div>
       {unwritten > 0 && <div className="note" style={{ marginTop: 8 }}>{zh ? <><b>{unwritten}</b> 个条目仍写着 <span className="mono">TO WRITE</span>（红色显示）。在写好答案之前，机器人会忽略它们。</> : <><b>{unwritten}</b> {unwritten === 1 ? 'entry still says' : 'entries still say'} <span className="mono">TO WRITE</span> (shown in red). The bot ignores {unwritten === 1 ? 'it' : 'them'} until the answer is written.</>}</div>}
       <div className="scroll gscroll" style={{ marginTop: 10 }}>
         <table className="kbgrid"><thead><tr><th className="gname">{T('Entry')} · {T('Live')}</th>{cols.map((l) => <th key={l}>{T('Answer')} {LN[l]}</th>)}<th>{src === 'en' ? T('Example questions EN') : T('Example questions') + ' ' + LN[src]} <span className="sub">{T('(one per line)')}</span></th></tr></thead>
