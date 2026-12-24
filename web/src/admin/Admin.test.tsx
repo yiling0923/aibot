@@ -861,7 +861,7 @@ describe('Control panel', () => {
     const groups = async () => [...document.querySelectorAll('.nav .grp')].map((g) => [g.querySelector('.gl')?.textContent, [...g.querySelectorAll('button')].map((b) => b.textContent?.replace(/\d+$/, ''))]);
     await screen.findByRole('button', { name: 'Keyword pairing' });
     const g = await groups();
-    expect(g).toEqual([['Workspace', ['Keyword pairing', 'Knowledge base']], ['Chat', ['LiveChat test']], ['Merchant', ['Merchant settings']], ['Platform', ['Merchants & logins']]]);
+    expect(g).toEqual([['Workspace', ['Keyword pairing', 'Knowledge base']], ['Chat', ['LiveChat test']], ['Merchant', ['Merchant settings']], ['Platform', ['Merchants & logins', 'Audit log']]]);
     unmount(); open('staff', '/admin/kw'); await screen.findByRole('button', { name: 'Keyword pairing' });
     const s = (await groups()).map((x) => x[0]); expect(s).toEqual(['Workspace', 'Merchant']);
   });

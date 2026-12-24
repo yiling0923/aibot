@@ -167,9 +167,9 @@ interface AuditList { total: number; page: number; size: number; rows: AuditRow[
 const when = (iso: string) => { const d = new Date(iso); const z = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
 
 /** Who did what, from which address, and whether it worked. Admins only; the server keeps 90 days. */
-function AuditLog({ merchant, merchantName }: { merchant: string; merchantName: string }) {
+export function AuditLog({ merchant, merchantName, startAll }: { merchant: string; merchantName: string; startAll?: boolean }) {
   const { t: T } = useT();
-  const [f, setF] = useState({ scope: 'this', who: '', action: '', result: '', days: '', q: '' }); const [page, setPage] = useState(1);
+  const [f, setF] = useState({ scope: startAll ? 'all' : 'this', who: '', action: '', result: '', days: '', q: '' }); const [page, setPage] = useState(1);
   const [d, setD] = useState<AuditList | null>(null); const [err, setErr] = useState('');
   const qs = (extra = '') => { const u = new URLSearchParams({ merchant, scope: f.scope }); for (const k of ['who', 'action', 'result', 'days', 'q'] as const) if (f[k]) u.set(k, f[k]); return u.toString() + extra; };
   useEffect(() => { let live = true; setErr(''); api<AuditList>('/api/admin/audit?' + qs('&page=' + page)).then((x) => { if (live) setD(x); }).catch((e: Error) => { if (live) setErr(e.message); }); return () => { live = false; };   // eslint-disable-next-line react-hooks/exhaustive-deps

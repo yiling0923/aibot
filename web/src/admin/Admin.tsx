@@ -14,7 +14,7 @@ import Topics from './screens/Topics';
 import Keywords from './screens/Keywords';
 import Ranking from './screens/Ranking';
 import LiveChatTest from './screens/LiveChatTest';
-import Settings from './screens/Settings';
+import Settings, { AuditLog } from './screens/Settings';
 import People from './screens/People';
 import MerchantPage from './screens/MerchantPage';
 import Billing from './screens/Billing';
@@ -29,11 +29,11 @@ const NAV_GROUPS: [string, [string, string][]][] = [
   ['Workspace', [['pair', 'Keyword pairing'], ['kb', 'Knowledge base']]],
   ['Chat', [['lchat', 'LiveChat test']]],
   ['Merchant', [['set', 'Merchant settings']]],
-  ['Platform', [['users', 'Merchants & logins']]],
+  ['Platform', [['users', 'Merchants & logins'], ['audit', 'Audit log']]],
 ];
 
 /** Pages of this branch: Save is the only button and it goes live at once, so no Publish button or draft banner. */
-const SAVES_AT_ONCE = new Set(['pair', 'lchat', 'set', 'users', 'merchants']);
+const SAVES_AT_ONCE = new Set(['pair', 'lchat', 'set', 'users', 'merchants', 'audit']);
 
 /** The menu section a page belongs to (shown as the small label above its title). */
 const groupOf = (view: string) => NAV_GROUPS.find(([, items]) => items.some(([k]) => k === view || (k === 'users' && view === 'merchants')))?.[0];
@@ -74,7 +74,7 @@ function Shell() {
           ? <button type="button" className="logo logobtn" aria-label={t('Show the menu')} aria-expanded={false} title={t('Show the menu')} onClick={() => setFolded(false)}><svg className="lg-a" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /><path d="M9 11h6M9 14h4" /></svg><svg className="lg-b" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></svg></button>
           : <span className="logo" aria-hidden="true"><svg className="lg-a" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /><path d="M9 11h6M9 14h4" /></svg></span>}<div className="brand">{t('Bot Control Panel')}<small>{t('LiveChat AI bot')}</small></div>{!folded && <button type="button" className="sidetoggle" aria-label={t('Hide the menu')} aria-expanded={true} title={t('Hide the menu')} onClick={() => setFolded(true)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></svg></button>}</div>
         <nav className="nav" aria-label="Sections">
-          {NAV_GROUPS.map(([g, all]) => [g, all.filter(([k]) => ((k !== 'users' && k !== 'billing' && k !== 'lchat') || p.isAdmin))] as const).filter(([, items]) => items.length > 0).map(([g, items]) => (
+          {NAV_GROUPS.map(([g, all]) => [g, all.filter(([k]) => ((k !== 'users' && k !== 'audit' && k !== 'billing' && k !== 'lchat') || p.isAdmin))] as const).filter(([, items]) => items.length > 0).map(([g, items]) => (
             <div className="grp" key={g}><div className="gl">{t(g)}</div>
               {items.map(([k, l]) => (
                 <button key={k} type="button" title={folded ? t(l) : undefined} aria-label={folded ? t(l) : undefined} aria-current={k === view || (k === 'users' && view === 'merchants') ? 'page' : undefined} onClick={() => nav('/admin/' + k)}>
@@ -127,6 +127,7 @@ function Shell() {
             <Route path="report" element={<Report />} />
             <Route path="lchat" element={p.isAdmin ? <LiveChatTest /> : <div className="card"><h2>{t('LiveChat test')}</h2><div className="sub">{t('Only an admin can use this screen.')}</div></div>} />
             <Route path="set" element={<Settings />} />
+            <Route path="audit" element={p.isAdmin ? <AuditLog merchant={p.merchant} merchantName={p.M.name} startAll /> : <div className="card"><h2>{t('Audit log')}</h2><div className="sub">{t('Only an admin can use this screen.')}</div></div>} />
             <Route path="users" element={p.isAdmin ? <People /> : <div className="card"><h2>{t('Merchants & logins')}</h2><div className="sub">{t('Only an admin can use this screen.')}</div></div>} />
             <Route path="merchants/:code" element={p.isAdmin ? <MerchantPage /> : <div className="card"><h2>{t('Merchant')}</h2><div className="sub">{t('Only an admin can use this screen.')}</div></div>} />
             <Route path="billing" element={p.isAdmin ? <Billing /> : <div className="card"><h2>{t('Usage & billing')}</h2><div className="sub">{t('Only an admin can use this screen.')}</div></div>} />
