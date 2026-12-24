@@ -89,7 +89,7 @@ function Form() {
   const basicsDirty = basicsDirty0();
   function basicsDirty0() { return !!b && (f.name !== b.name || f.domain !== b.domain || f.limit !== (b.monthlyTokenLimit === null ? '' : String(b.monthlyTokenLimit)) || f.retention !== (b.retentionDays ? String(b.retentionDays) : '') || f.currency !== (b.currency || 'RM') || [...f.languages].sort().join() !== [...b.languages].sort().join()); }
   const side = (_tab: string, body: React.ReactNode) => <div className="sett">{body}</div>;          // the cards of a tab, one under the other
-  const TABS: [string, string][] = [['general', T('General')], ['replies', T('Replies')], ['handoff', T('Handoff')], ['ai', T('AI help')], ['messages', T('Messages')]];
+  const TABS: [string, string][] = [['general', T('General')], ['replies', T('Replies')], ['handoff', T('Handoff')], ['ai', T('AI help')], ['messages', T('Messages')], ...(p.isAdmin ? [['audit', T('Audit log')] as [string, string]] : [])];
   const cur = TABS.some(([k]) => k === tab) ? tab : 'general';
   const adm = lock ? ' ' + T('(admin only)') : '';
   return (
@@ -155,9 +155,51 @@ function Form() {
         <div className="sfull"><label className="sflab" htmlFor="m-handoff">{T('Message when transferring to a human')}</label><textarea id="m-handoff" lang={lang} value={s.handoff[lang] || ''} onChange={(e) => msg('handoff', e.target.value)} /></div>
       </SCard>
       </>)}
+      {cur === 'audit' && p.isAdmin && <AuditLog merchant={p.merchant} merchantName={p.M.name} />}
       {changed.length > 0 && <div className="ubar" role="region" aria-label={T('Unsaved changes')}><b>{T(changed.length === 1 ? '1 unsaved change' : '{n} unsaved changes', { n: changed.length })}</b><span className="ulist">{changed.join(' · ')}</span>
         <span className="uact"><button className="btn" type="button" onClick={discard}>{T('Discard')}</button><button className="btn pri" type="button" onClick={() => void saveAll(true)}>{T('Save')}</button></span></div>}
     </>
+  );
+}
+
+interface AuditRow { id: number; at: string; username: string | null; role: string | null; merchant: string | null; action: string; detail: string | null; ok: boolean; reason: string | null; ip: string | null }
+interface AuditList { total: number; page: number; size: number; rows: AuditRow[]; people: string[]; actions: string[]; keepDays: number }
+const when = (iso: string) => { const d = new Date(iso); const z = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
+
+/** Who did what, from which address, and whether it worked. Admins only; the server keeps 90 days. */
+function AuditLog({ merchant, merchantName }: { merchant: string; merchantName: string }) {
+  const { t: T } = useT();
+  const [f, setF] = useState({ scope: 'this', who: '', action: '', result: '', days: '', q: '' }); const [page, setPage] = useState(1);
+  const [d, setD] = useState<AuditList | null>(null); const [err, setErr] = useState('');
+  const qs = (extra = '') => { const u = new URLSearchParams({ merchant, scope: f.scope }); for (const k of ['who', 'action', 'result', 'days', 'q'] as const) if (f[k]) u.set(k, f[k]); return u.toString() + extra; };
+  useEffect(() => { let live = true; setErr(''); api<AuditList>('/api/admin/audit?' + qs('&page=' + page)).then((x) => { if (live) setD(x); }).catch((e: Error) => { if (live) setErr(e.message); }); return () => { live = false; };   // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [merchant, f, page]);
+  const set = (patch: Partial<typeof f>) => { setF({ ...f, ...patch }); setPage(1); };
+  const pages = d ? Math.max(1, Math.ceil(d.total / d.size)) : 1;
+  return (
+    <section className="scard audit">
+      <div className="sch"><span className="sic" aria-hidden="true">🕘</span><div className="scb"><h3>{T('Audit log')}</h3><div className="sub">{T('Who did what, from which address, and whether it worked. Only an admin can see this. Kept for {n} days.', { n: d?.keepDays ?? 90 })}</div></div>
+        <a className="btn sm" href={'/api/admin/audit.csv?' + qs()} download>{T('Download CSV')}</a></div>
+      <div className="afilters">
+        <select aria-label={T('Show')} value={f.scope} onChange={(e) => set({ scope: e.target.value })}><option value="this">{merchantName}</option><option value="all">{T('All merchants')}</option></select>
+        <select aria-label={T('Person')} value={f.who} onChange={(e) => set({ who: e.target.value })}><option value="">{T('Everyone')}</option>{(d?.people ?? []).map((x) => <option key={x} value={x}>{x}</option>)}</select>
+        <select aria-label={T('Action')} value={f.action} onChange={(e) => set({ action: e.target.value })}><option value="">{T('Any action')}</option>{(d?.actions ?? []).map((x) => <option key={x} value={x}>{x}</option>)}</select>
+        <select aria-label={T('Result')} value={f.result} onChange={(e) => set({ result: e.target.value })}><option value="">{T('Any result')}</option><option value="ok">{T('Success')}</option><option value="fail">{T('Failed')}</option></select>
+        <select aria-label={T('Period')} value={f.days} onChange={(e) => set({ days: e.target.value })}><option value="">{T('Last 90 days')}</option><option value="1">{T('Last 24 hours')}</option><option value="7">{T('Last 7 days')}</option><option value="30">{T('Last 30 days')}</option></select>
+        <input type="search" aria-label={T('Search')} placeholder={T('Search')} value={f.q} onChange={(e) => set({ q: e.target.value })} />
+      </div>
+      {err ? <div className="sfull sub">{err}</div> : !d ? <div className="sfull sub">{T('Loading…')}</div> : (
+        <div className="tablewrap"><table className="ptable atable"><thead><tr><th>{T('When')}</th><th>{T('Who')}</th><th>{T('Action')}</th><th>{T('Result')}</th><th>{T('IP address')}</th></tr></thead><tbody>
+          {d.rows.map((r) => <tr key={r.id}>
+            <td className="nowrap">{when(r.at)}</td>
+            <td><b>{r.username ?? '—'}</b>{r.role ? <div className="sub">{r.role === 'admin' ? T('Admin|role') : T('Staff')}</div> : null}</td>
+            <td><b>{T(r.action)}</b>{d.rows.length && r.merchant && f.scope === 'all' ? <span className="stag">{r.merchant}</span> : null}{r.detail ? <div className="sub adetail">{r.detail}</div> : null}</td>
+            <td>{r.ok ? <span className="pill ok">{T('Success')}</span> : <><span className="pill bad">{T('Failed')}</span>{r.reason ? <div className="areason">{r.reason}</div> : null}</>}</td>
+            <td className="mono">{r.ip ?? '—'}</td></tr>)}
+          {!d.rows.length && <tr><td colSpan={5}><div className="kwempty"><b>{T('Nothing recorded yet.')}</b><span>{T('Sign-ins and changes will appear here.')}</span></div></td></tr>}
+        </tbody></table></div>)}
+      {d && d.total > d.size && <div className="apager"><span className="sub">{T('{n} records', { n: d.total })}</span><span><button className="btn sm" type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>{T('Previous')}</button> <span className="sub">{page} / {pages}</span> <button className="btn sm" type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>{T('Next')}</button></span></div>}
+    </section>
   );
 }
 

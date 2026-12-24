@@ -119,11 +119,11 @@ export function auditRoutes(app: FastifyInstance, ctx: { pool: Pool }) {
   app.addHook('onResponse', async (req, reply) => {
     const route = req.url.split('?')[0];
     const rule = RULES.find((r) => r.method === req.method && r.path.test(route)); if (!rule) return;
-    const ok = reply.statusCode < 400; let reason: string | null = null, user = req.user ? { username: req.user.username, role: req.user.role } : null;
+    const ok = reply.statusCode < 400; let reason: string | null = null, user: { username: string | null; role: string | null } | null = req.user ? { username: req.user.username, role: req.user.role } : null;
     let body: { error?: string; message?: string; user?: { username: string; role: string } } = {};
     try { body = JSON.parse(out.get(req) || '{}'); } catch { /* not JSON */ }
     if (!ok) reason = String(body.error ?? body.message ?? `Error ${reply.statusCode}`);
-    if (route === '/api/auth/login') { const b = req.body as { username?: string } | undefined; user = ok && body.user ? { username: body.user.username, role: body.user.role } : { username: String(b?.username ?? '').slice(0, 100) || null, role: null } as never; }
+    if (route === '/api/auth/login') { const b = req.body as { username?: string } | undefined; user = ok && body.user ? { username: body.user.username, role: body.user.role } : { username: String(b?.username ?? '').slice(0, 100) || null, role: null }; }
     if (!user?.username) return;
     const detail = route === '/api/auth/login' || route === '/api/auth/logout' ? null : summarize(req.body);
     await record(pool, { username: user.username, role: user.role, merchant: merchantOf(req), action: rule.action, detail, ok, reason, ip: req.ip });

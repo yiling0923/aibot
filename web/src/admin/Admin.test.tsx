@@ -67,6 +67,7 @@ const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body
 const open = (role: 'admin' | 'staff', route = '/admin/kw', translate = true) => {
   vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => (lcRefuse && url === '/api/admin/livechat-chat' && String(init?.body).includes('"file"')
     ? Promise.resolve(new Response(JSON.stringify({ error: 'LiveChat refused this file: "Unsupported attachment type." It received a.png.' }), { status: 502, headers: { 'content-type': 'application/json' } })) : json(url.startsWith('/api/admin/livechat-chat/probe') ? { rows: [{ label: 'JPG picture', ok: true, answer: 'accepted' }, { label: 'WebP picture', ok: false, answer: 'Unsupported attachment type.' }] } : url.startsWith('/api/admin/livechat-chat') ? lcReply(init) : url.startsWith('/api/admin/billing') ? (url.includes('/price') || url.includes('/markup') ? { saved: true } : BILL()) : url.includes('/connection') ? CONN() : url.includes('/bot-key') ? { key: 'aib_FRESHKEY1234567890' } : url.startsWith('/api/admin/state') ? { ...state(role), ai: { ...state(role).ai, translate, suggest: translate, draft: translate } } : url.startsWith('/api/admin/suggest-questions') ? { questions: ['how to top up', 'depo how ah', 'cara deposit'] } : url.startsWith('/api/admin/translate') ? { answer: 'Pergi ke Wallet > Deposit.', examples: ['depo macam mana'] }
+    : url.startsWith('/api/admin/audit') ? { total: 2, page: 1, size: 25, keepDays: 90, people: ['admin'], actions: ['Sign-in'], rows: [{ id: 2, at: '2026-12-01T08:00:00Z', username: 'admin', role: 'admin', merchant: null, action: 'Sign-in', detail: null, ok: false, reason: 'Wrong username or password.', ip: '203.0.113.9' }, { id: 1, at: '2026-12-01T07:00:00Z', username: 'admin', role: 'admin', merchant: 'A', action: 'Saved pairs', detail: 'pairs: 3 items', ok: true, reason: null, ip: '203.0.113.9' }] }
     : /\/merchants\/[^/]+\/basics/.test(url) ? BASICS
     : /\/merchants\/[^/]+\/livechat/.test(url) ? { configured: true, baseUrl: 'http://lc.test', email: 'a@b.test', handoffAfterReplies: 4, syncedAt: '2026-11-12T08:00:00Z', error: null }
     : url.startsWith('/api/admin/unmatched/resolve') ? { ok: true, changed: 1 }
@@ -1356,6 +1357,18 @@ describe('Control panel', () => {
     expect(screen.getAllByText(/^other languages$/i).length).toBeGreaterThan(1);                    // 充值 is Chinese
     expect(screen.getByText(/Not under a topic yet/)).toBeTruthy();                                // xyzzy has no topic yet
     expect(screen.getByText('xyzzy')).toBeTruthy();
+  });
+  it('Merchant settings: only an admin has the Audit log tab, with who, action, result, reason and address', async () => {
+    const a = open('admin', '/admin/set');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Audit log' }));
+    expect(await screen.findByText('Wrong username or password.')).toBeTruthy();
+    expect(screen.getAllByText('203.0.113.9').length).toBe(2); const tb = within(document.querySelector('.atable') as HTMLElement); expect(tb.getByText('Failed')).toBeTruthy(); expect(tb.getByText('Success')).toBeTruthy();
+    expect(screen.getByText('pairs: 3 items')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Download CSV' }).getAttribute('href')).toContain('/api/admin/audit.csv?');
+    a.unmount();
+    open('staff', '/admin/set');
+    expect(await screen.findByRole('tab', { name: 'General' })).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: 'Audit log' })).toBeNull();
   });
   it('shows the stat tiles, the basics and the bot instructions with presets on Merchant settings, and locks the basics for staff', async () => {
     const { unmount } = open('admin', '/admin/set');
