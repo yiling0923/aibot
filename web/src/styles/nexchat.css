@@ -195,3 +195,5 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;box
 .stat2{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12.5px;color:#17724a}.stat2 i{width:7px;height:7px;border-radius:50%;background:#22a06b}
 .stat2.warn{color:#8a5a00}.stat2.warn i{background:#f59e0b}.stat2.off{color:#6b7a90}.stat2.off i{background:#9aa7bb}
 .ptable td .lgtags{margin-top:3px}.ptable td{vertical-align:top;padding-top:12px!important;padding-bottom:12px!important}
+/* Merchant names in the list are dark text, not blue links */
+.ptable .mname{color:var(--fg,#16233a)}
