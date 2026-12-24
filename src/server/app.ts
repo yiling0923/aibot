@@ -25,6 +25,7 @@ import { MerchantLimits } from '../ai/limits';
 import { basicsRoutes } from '../admin/basics';
 import { livechatChatRoutes } from '../admin/livechatChat';
 import { purgeOldChats } from '../db/retention';
+import { syncAllFeeds } from '../feed/store';
 import { merchantPageRoutes } from '../admin/merchantPage';
 import { merchantApiRoutes } from '../admin/merchantApiRoutes';
 import { learningRoutes } from '../admin/learningRoutes';
@@ -245,6 +246,9 @@ export async function buildApp(opts: AppOptions = {}) {
   }
   if (config.livechatSyncMs > 0) {      // a change made in LiveChat reaches the bot within a minute, without anyone opening a page
     const t = setInterval(() => { void link.pullAll().catch(() => undefined); }, config.livechatSyncMs); t.unref(); app.addHook('onClose', async () => clearInterval(t));
+  }
+  if (config.feedSyncMs > 0) {      // new customer sentences arrive by themselves, so nobody has to press Sync now
+    const f = setInterval(() => { void syncAllFeeds(pool).catch(() => undefined); }, config.feedSyncMs); f.unref(); app.addHook('onClose', async () => clearInterval(f));
   }
   return app;
 }

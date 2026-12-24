@@ -6,7 +6,7 @@ import { migrate } from '../src/db/migrate';
 import { seed, DEMO_ADMIN, DEMO_STAFF_PASSWORD } from '../src/db/seed';
 import { buildApp } from '../src/server/app';
 import { bestPair, matchAll, fits, hasPhrase, subWords, tokens, type Pair } from '../src/feed/words';
-import { readPairs, syncFeed } from '../src/feed/store';
+import { readPairs, syncFeed, syncAllFeeds } from '../src/feed/store';
 import { FeedClient, FeedError } from '../src/feed/client';
 import { Tenants } from '../src/db/tenants';
 
@@ -108,6 +108,12 @@ describe.skipIf(!reachable)('keyword pairing: sync, pairs, publish, and the bot 
     expect(page.keywords[0]).toMatchObject({ keyword: 'deposit', spellings: ['depo'] });
     expect(page.words.deposit.find((w: { word: string }) => w.word === 'how long').n).toBe(3);
     expect((await as(staff, 'GET', '/api/admin/pairing?merchant=MERCH_B')).statusCode).toBe(403);
+  });
+  it('the timer reads every merchant that has a feed, and one failing merchant does not stop the job', async () => {
+    const ok = await syncAllFeeds(pool!, feedFetch(calls));
+    expect(ok).toContainEqual({ merchant: 'MERCH_A', ok: true });
+    const bad = await syncAllFeeds(pool!, (async () => { throw new Error('network down'); }) as unknown as typeof fetch);
+    expect(bad).toContainEqual({ merchant: 'MERCH_A', ok: false });
   });
 
   it('saves draft pairs, counts the sentences they cover, and the bot does not answer by them until they are published', async () => {

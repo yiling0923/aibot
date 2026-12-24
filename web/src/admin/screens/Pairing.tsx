@@ -58,6 +58,16 @@ export default function Pairing() {
   }, [merchant, sel, search, rev]);
   useEffect(() => { let alive = true; setErr(''); setD(null); load().catch((e: Error) => { if (alive) setErr(e.message); }); return () => { alive = false; }; }, [load]);
 
+  // The server reads LiveChat by itself every few minutes: look at the new sentences now and then, without touching the pairs being edited.
+  const idle = useRef({ busy: '', dragging: false }); idle.current = { busy, dragging };
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (idle.current.busy || idle.current.dragging || (typeof document !== 'undefined' && document.hidden)) return;
+      api<Page>('/api/admin/pairing?merchant=' + encodeURIComponent(merchant)).then((x) => { setD((o) => (o ? { ...o, keywords: x.keywords, words: x.words, syncedAt: x.syncedAt } : o)); setRev((n) => n + 1); }).catch(() => undefined);
+    }, 60_000);
+    return () => clearInterval(id);
+  }, [merchant]);
+
   /** Every change is saved as a draft after a short pause. Nothing reaches customers until Save. */
   const edit = (fn: (l: Pair[]) => Pair[]) => {
     setPairs((l) => { const n = fn(l); loaded.current = true; clearTimeout(timer.current); timer.current = setTimeout(() => save(n), 500); return n; });
@@ -134,7 +144,7 @@ export default function Pairing() {
       <div className="phead2">
         <div className="eyebrow">{t('Workspace')}</div>
         <div className="ptitle"><h1>{t('Keyword pairing')} · {p.M.name}</h1>
-          <div className="prow-h">{d.connection.configured ? <><span className="sub">✓ {t('Keywords from LiveChat · updated {when}', { when: ago(d.syncedAt, t) })}</span><button className="btn sm" type="button" disabled={busy === 'sync'} onClick={sync}>{busy === 'sync' ? t('Getting…') : t('Sync now')}</button>{!showConn ? <button className="btn sm pri" type="button" disabled={!changed || !!busy} onClick={publish}>{busy === 'publish' ? t('Saving…') : changed ? t('Save') : t('Saved')}</button> : null}</> : null}</div></div>
+          <div className="prow-h">{d.connection.configured ? <><span className="sub">✓ {t('Keywords from LiveChat · updated {when}', { when: ago(d.syncedAt, t) })} · {t('reads by itself every few minutes')}</span><button className="btn sm" type="button" disabled={busy === 'sync'} onClick={sync}>{busy === 'sync' ? t('Getting…') : t('Sync now')}</button>{!showConn ? <button className="btn sm pri" type="button" disabled={!changed || !!busy} onClick={publish}>{busy === 'publish' ? t('Saving…') : changed ? t('Save') : t('Saved')}</button> : null}</> : null}</div></div>
         <div className="sub">{t('Drag customer sentences into a pair. Add sub keywords to each pair and write the answer.')}</div>
         <div className="ptabs" role="tablist">
           <button type="button" role="tab" aria-selected={!showConn} onClick={() => setTab('pairs')}>{t('Pairs')}</button>

@@ -26,7 +26,22 @@ export async function saveConnection(pool: Pool, code: string, baseUrl: string, 
 const MAX_KEYWORDS = 20, TOP_SYNC = 8, PER_RUN = 600, KEEP = 800;
 
 /** Pulls the keywords and, for the most used ones, the newest customer sentences since last time (kept per keyword with LiveChat's next_after_id), then finds the sub keywords. */
+const running = new Set<string>();                                            // a merchant is read by one sync at a time (the timer and the button must not overlap)
 export async function syncFeed(pool: Pool, code: string, fetchFn: FetchFn = fetch): Promise<{ keywords: number; sentences: number }> {
+  if (running.has(code)) return { keywords: 0, sentences: 0 };
+  running.add(code);
+  try { return await syncFeed0(pool, code, fetchFn); } finally { running.delete(code); }
+}
+
+/** The timer's job: reads the feed of every active merchant that has a LiveChat feed set. One merchant failing does not stop the others. */
+export async function syncAllFeeds(pool: Pool, fetchFn: FetchFn = fetch): Promise<{ merchant: string; ok: boolean }[]> {
+  const rows = await q(pool, "SELECT code FROM merchants WHERE status = 'active' AND feed_base_url IS NOT NULL AND feed_base_url <> '' AND feed_token_enc IS NOT NULL");
+  const out: { merchant: string; ok: boolean }[] = [];
+  for (const r of rows) { try { await syncFeed(pool, String(r.code), fetchFn); out.push({ merchant: String(r.code), ok: true }); } catch { out.push({ merchant: String(r.code), ok: false }); } }
+  return out;
+}
+
+async function syncFeed0(pool: Pool, code: string, fetchFn: FetchFn): Promise<{ keywords: number; sentences: number }> {
   const t = await new Tenants(pool).get(code); if (!t) throw new Error('There is no such merchant.');
   const c = await readConnection(pool, code); if (!c.baseUrl) throw new Error('Set the LiveChat address for this merchant first.');
   const feed = new FeedClient(c.baseUrl, c.token, fetchFn);
