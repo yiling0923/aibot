@@ -248,3 +248,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;box
 .main .segs.ptabs:not(.pills) button+button{border-left:0}
 .main .segs.ptabs:not(.pills) button[aria-pressed="true"]{background:transparent;color:var(--accent);border-bottom-color:var(--accent)}
 .main .segs.ptabs:not(.pills) button:hover:not([aria-pressed="true"]){background:transparent;color:var(--fg)}
+/* Merchants page: tighter space around the title and the tabs */
+.main .phead{margin:0 0 -6px}.main .phead .pagetitle{margin:0}
+.main .segs.ptabs:not(.pills){margin:0 0 8px}
+.main .segs.ptabs:not(.pills) button{padding:6px 14px}
