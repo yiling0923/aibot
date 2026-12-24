@@ -241,3 +241,10 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;box
 .mpage .mside .cbody{flex:1 1 calc(100% - 34px)}
 .mpage .mside .chk>.btn{margin-left:30px;margin-top:-2px}
 .main .mpage .mside .card>.head:first-child{margin:0!important}
+
+/* Merchants / Logins tabs: underlined, like the Merchant page */
+.main .segs.ptabs:not(.pills){display:flex;border:0;border-bottom:1px solid #dfe5ef;border-radius:0;background:transparent;gap:4px;margin:2px 0 14px;overflow:visible}
+.main .segs.ptabs:not(.pills) button{border:0!important;border-radius:0;padding:8px 14px;background:transparent;color:var(--muted);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
+.main .segs.ptabs:not(.pills) button+button{border-left:0}
+.main .segs.ptabs:not(.pills) button[aria-pressed="true"]{background:transparent;color:var(--accent);border-bottom-color:var(--accent)}
+.main .segs.ptabs:not(.pills) button:hover:not([aria-pressed="true"]){background:transparent;color:var(--fg)}
