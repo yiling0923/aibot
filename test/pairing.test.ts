@@ -180,4 +180,14 @@ describe.skipIf(!reachable)('keyword pairing: sync, pairs, publish, and the bot 
     expect((await ask('deposit please', 'p-one')).json().answer).toBe('Deposit answer.');
     await as(staff, 'POST', '/api/admin/pairing/revert', { merchant: 'MERCH_A' });
   });
+  it('a complaint, an account question or a request for a person is never answered by a pair: a person takes over', async () => {
+    await as(staff, 'POST', '/api/admin/pairing/pairs', { merchant: 'MERCH_A', pairs: [{ keyword: 'deposit', name: 'Deposit', words: [], sentences: ['deposit 100'], answer: 'Deposit answer.' }] });
+    await as(staff, 'POST', '/api/admin/pairing/publish', { merchant: 'MERCH_A' });
+    expect((await ask('how to deposit', 'c-ok')).json().answer).toBe('Deposit answer.');
+    for (const [i, m] of ['my deposit was rejected', 'deposit failed again', 'I want a real person about my deposit', 'what is my balance, I want to deposit'].entries()) {
+      const r = (await ask(m, 'c-' + i)).json();
+      expect(r.answer, m).not.toBe('Deposit answer.'); expect(r.decision, m).not.toBe('answer');
+    }
+    await as(staff, 'POST', '/api/admin/pairing/revert', { merchant: 'MERCH_A' });
+  });
 });

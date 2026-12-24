@@ -243,7 +243,9 @@ export default function Pairing() {
                 </div>))}
               {!(hit.drafts?.length || hit.draft) ? <div className="tryhit"><span className="sub">{t('No pair fits this sentence.')}</span></div> : null}
             </div> : null}
-            {said ? (said.decision === 'silent'
+            {said ? (said.decision === 'handover' || said.decision === 'close'
+              ? <div className="silent" role="status"><b>{t('A person takes over.')}</b> {t('A complaint, a question about the customer\'s own account, a secret or a request for a person is never answered by a pair.')}</div>
+              : said.decision === 'silent'
               ? <div className="silent" role="status"><b>{t('The bot stayed silent.')}</b> {t('This merchant is only listening. Turn on answering above.')}</div>
               : <div className="tchat" role="status"><span className="elabel">{t('What the bot answers a customer')}</span>
                   <div className="trow me"><div className="tb me">{test}</div></div>

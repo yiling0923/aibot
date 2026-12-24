@@ -131,6 +131,22 @@ export class Engine {
   }
 
   hasMerchant(code: string) { return this.merchants.has(code); }
+  /**
+   * Must a person read this message, whatever pair or answer fits? The same rules the bot always follows: a secret, an injection, another merchant, a request for a person,
+   * the bank account, the merchant's trigger phrases, an account number, a complaint (a failed or missing transaction) and a question about the customer's own account.
+   * Works for a merchant that has no answers yet (then `o` carries its settings).
+   */
+  needsPerson(rawIn: string, code: string, o: { complaint?: boolean; account?: boolean; phrases?: string[] } = {}): string | null {
+    const raw = fold(rawIn), lc = raw.toLowerCase();
+    const m = this.merchants.get(code) ?? ({ code, name: code, triggerPhrases: o.phrases ?? [], handoffAccount: o.account !== false, handoffComplaint: o.complaint !== false } as unknown as MerchantCfg);
+    const guard = this.guardHit(raw, m); if (guard) return guard.kind;
+    const mine = this.topicSets.get(code) ?? new Set(this.topics);
+    let text = lc; try { text = this.normalize(this.stripGreeting(raw), m).text; } catch { /* a merchant with no answers yet: the plain words are used */ }   // the same word clean-up as the bot's own reading
+    const T = (text.match(/[a-z0-9_]+/g) || []).filter((x) => mine.has(x));
+    if (T.some((x) => ACCT_TOPICS.includes(x))) return 'account';
+    if (m.handoffComplaint !== false && this.findAspects(text, T.length > 0).found.has('problem')) return 'complaint';
+    return null;
+  }
   merchant(code: string) { return this.merchants.get(code)!; }
   /** The entries in use today: an entry past its end date is hidden (the bot then answers as if it did not exist). */
   entriesOf(code: string) {

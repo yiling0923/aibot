@@ -137,7 +137,10 @@ export async function ask(deps: AskDeps, merchant: string, body: Record<string, 
   const work = async (): Promise<AskResponse> => {
     // Keyword pairs the merchant published: a customer message that fits a pair with an answer gets that answer (the pair with the most keywords wins).
     if (!file && !state.session.handed && !state.session.closed) {
-      const found = (await matchLiveAll(pool, tenant.db, question).catch(() => [])).filter((x) => x.answer);
+      // A complaint, an account question, a secret or a request for a person is never answered by a pair: a person reads it (the same rules as the rest of the bot).
+      const st = bot.engine.hasMerchant(merchant) ? null : (await q(pool, `SELECT handoff_complaint, handoff_account, trigger_phrases FROM ${tbl(tenant.db, 'settings')} LIMIT 1`).catch(() => []))[0];
+      const person = bot.engine.needsPerson(question, merchant, { complaint: st ? !!(st.handoff_complaint ?? 1) : undefined, account: st ? !!(st.handoff_account ?? 1) : undefined, phrases: st?.trigger_phrases ? String(st.trigger_phrases).split(',').map((x: string) => x.trim()).filter(Boolean) : [] });
+      const found = person ? [] : (await matchLiveAll(pool, tenant.db, question).catch(() => [])).filter((x) => x.answer);
       const pair = found[0];
       if (pair?.answer) {
         const kws = [...new Set(found.flatMap((x) => [x.keyword, ...x.words]))];
