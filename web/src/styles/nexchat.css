@@ -197,3 +197,47 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;box
 .ptable td .lgtags{margin-top:3px}.ptable td{vertical-align:top;padding-top:12px!important;padding-bottom:12px!important}
 /* Merchant names in the list are dark text, not blue links */
 .ptable .mname{color:var(--fg,#16233a)}
+
+/* Merchant page, design B: title row, tabs + cards on the left, progress + numbers on the right */
+.mpage.mgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 14px;align-items:start}
+.mpage.mgrid>.mhead{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.mpage .mhead .pagetitle{margin:0 0 2px;display:flex;align-items:center;gap:6px}.mpage .mhead .mcodepill{margin-left:2px}
+.mpage .mmain{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:14px;min-width:0}
+.mpage .mside{grid-column:2;grid-row:2;position:sticky;top:8px;display:flex;flex-direction:column;gap:14px;min-width:0}
+@media (max-width:1000px){.mpage.mgrid{grid-template-columns:1fr}.mpage .mmain,.mpage .mside{grid-column:1;grid-row:auto;position:static}.mpage .mside{order:-1}}
+/* tabs: underlined, like Merchant settings */
+.mpage .mtabs{margin:0}.mpage .mtabs .segs:not(.pills){display:flex;border:0;border-bottom:1px solid #dfe5ef;border-radius:0;background:transparent;gap:4px}
+.mpage .mtabs .segs:not(.pills) button{border:0!important;border-radius:0;padding:8px 14px;background:transparent;color:var(--muted);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
+.mpage .mtabs .segs:not(.pills) button+button{border-left:0}
+.mpage .mtabs .segs:not(.pills) button[aria-pressed="true"]{background:transparent;color:var(--accent);border-bottom-color:var(--accent)}
+.mpage .mtabs .segs:not(.pills) button:hover:not([aria-pressed="true"]){background:transparent;color:var(--fg)}
+/* cards with a header and rows */
+.main .mpage .card.mstep,.main .mpage .card.mlog{padding:0;display:block;overflow:hidden}
+.mpage .mhd{display:flex;align-items:center;gap:11px;padding:13px 18px;border-bottom:1px solid #dfe5ef}
+.mpage .mhd .mhb{flex:1;min-width:0}.mpage .mhd h3{margin:0;font-size:14px;display:flex;align-items:center;gap:6px}.mpage .mhd .sub{margin-top:1px}
+.mpage .mhd .mdot{width:30px;height:30px;border-radius:9px;font-size:13px;flex:none}
+.mpage .mbd{padding:0}
+.mpage .mrw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;align-items:center;padding:12px 18px;border-bottom:1px solid #e6ecf5}
+.mpage .mrw:last-child{border-bottom:0}.mpage .mrl b{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}.mpage .mrl .sub{display:block;margin-top:1px}
+.mpage .mrc{min-width:0}.mpage .mrc input{width:100%}.mpage .mrc .mrow input[type=number]{width:100px}.mpage .mrc .mrow input{width:auto}.mpage .mrc .mrow input[aria-label]{flex:1}
+.mpage .mhint{padding:8px 18px 12px;border-bottom:1px solid #e6ecf5;margin:0}
+.mpage .mbd>.note{margin:10px 18px 14px!important}.mpage .mbd>.sub:not(.mhint){padding:8px 18px 12px}
+.mpage .mbd>.form{padding:6px 18px}.mpage .mbd>.mrow{padding:0 18px 14px}
+.mpage .mtable{width:100%;border-collapse:collapse}.mpage .mtable th{text-align:left;padding:9px 18px;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid #c9d3e2;font-weight:600}.mpage .mtable td{padding:11px 18px;border-bottom:1px solid #eef2f8}.mpage .mpad{padding:14px 18px}
+/* right column */
+.mpage .mside .card{padding:0;overflow:hidden}
+.main .mpage .mside .card.thin{padding:0}
+.mpage .mside .card>.head{padding:13px 16px 4px;border:0;align-items:flex-start}.mpage .mside .card>.head h2{font-size:14px;margin:0}.mpage .mside .card>.head .sub{font-size:11.5px}
+.mpage .mside .cbar{margin:6px 16px 4px}
+.mpage .mside .checklist{margin:4px 0 0;padding:0 16px 12px}
+.mpage .mside .chk{align-items:flex-start;flex-wrap:wrap;gap:10px;padding:9px 0}
+.mpage .mside .cdot{width:20px;height:20px;font-size:11px;margin-top:1px}
+.mpage .mside .cbody b{font-size:12.5px}.mpage .mside .cbody .sub{font-size:11.5px}
+.mpage .mside .chk>.btn{margin-left:30px;flex-basis:auto}
+.mpage .mkvs .mkv{display:flex;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:1px solid #eef2f8}.mpage .mkvs .mkv:last-child{border:0}.mpage .mkvs .mkv span{color:var(--muted)}.mpage .mkvs .mkv b{font-weight:700}
+.main .mpage .mside .card>.head{padding:13px 16px 4px!important;position:relative;display:block}
+.main .mpage .mside .card>.head>div{padding-right:58px}
+.main .mpage .mside .card>.head>.btn{position:absolute;top:11px;right:12px}
+.mpage .mside .cbody{flex:1 1 calc(100% - 34px)}
+.mpage .mside .chk>.btn{margin-left:30px;margin-top:-2px}
+.main .mpage .mside .card>.head:first-child{margin:0!important}

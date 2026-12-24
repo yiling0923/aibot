@@ -72,32 +72,30 @@ export default function MerchantPage() {
   });
   const aiOwn = Object.values(c.ai).some((r) => r.using === 'merchant'), aiShared = Object.values(c.ai).some((r) => r.using === 'shared');
   return (
-    <div className="mpage">
-      <SetupChecklist s={c.setup} code={m.code} onMakeKey={makeKey} />
-      <div className="card"><div className="head"><div><h2>{m.name} <span className="mcodepill">{m.code}</span></h2>
+    <div className="mpage mgrid">
+      <div className="mhead"><div><h1 className="pagetitle">{m.name} <span className="mcodepill">{m.code}</span> <Pill c="ok">{T('Active')}</Pill></h1>
         <div className="sub">{T("Everything LiveChat needs to reach this merchant's bot.")}</div></div>
         <button className="btn" type="button" onClick={() => nav('/admin/users')}>← {T('All merchants')}</button></div>
-        <div className="btiles compact" style={{ margin: '12px 0 4px' }}>
-          <div className="rptile"><i style={{ background: '#7fa8e8' }} /><small>{T('Answers')}</small><b>{m.entries}</b></div><div className="rptile"><i style={{ background: '#9b8bd8' }} /><small>{T('Main language')}</small><b>{T(LANG[m.language] ?? m.language)}</b></div>
-          <div className="rptile"><i style={{ background: '#f0c27b' }} /><small>{T('Tone')}</small><b>{T(m.tone[0].toUpperCase() + m.tone.slice(1))}</b></div><div className="rptile"><i style={{ background: '#7fc4a8' }} /><small>{T('Real chats, 7 days')}</small><b>{lc.liveChats7d}</b></div></div>
-        <div className="mlinks">
-          <span className="sub">{m.logins.length ? T('Staff login: {l}', { l: m.logins.join(', ') }) : T('No staff login yet')}</span>
-        </div></div>
-
+      <aside className="mside">
+        <SetupChecklist s={c.setup} code={m.code} onMakeKey={makeKey} />
+        <div className="card mkvs">
+          <div className="mkv"><span>{T('Answers')}</span><b>{m.entries}</b></div><div className="mkv"><span>{T('Main language')}</span><b>{T(LANG[m.language] ?? m.language)}</b></div>
+          <div className="mkv"><span>{T('Tone')}</span><b>{T(m.tone[0].toUpperCase() + m.tone.slice(1))}</b></div><div className="mkv"><span>{T('Real chats, 7 days')}</span><b>{lc.liveChats7d}</b></div></div>
+      </aside>
+      <div className="mmain">
       <div className="mtabs"><div className="segs" role="group" aria-label={T('Merchant sections')}>{([['conn', 'Connection'], ['ai', 'AI & usage'], ['logins', 'Logins']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{T(l)}</button>)}</div></div>
       {tab === 'conn' && <>
       <Step n={1} done={!!key} title={T('LiveChat connection')} badge={T(key ? 'Bot key active' : 'No bot key yet')} tone={key ? 'ok' : 'warn'}
         sub={zh ? <>在 LiveChat 里打开这个商户的 <b>Chat → AI Bot</b> 页面，打开机器人，并粘贴下面两个值。</> : <>In LiveChat, open this merchant's <b>Chat → AI Bot</b> page, switch the bot on, and paste the two values below.</>}>
-        <div className="mlbl">{T('1 · Bot address (LiveChat → "API URL")')}</div>
-        <div className="mrow"><input readOnly value={lc.baseUrl} onFocus={(e) => e.target.select()} style={{ flexGrow: 1 }} aria-label={T('Bot address')} /><button className="btn" type="button" onClick={() => void copy(lc.baseUrl)}>{T('Copy')}</button><button className="btn pri" type="button" disabled={busy === 'test'} title={T("Sends “Can you help?” to the bot the way LiveChat does, using this merchant's answers. It shows the bot's side only; it cannot see whether LiveChat can reach this address. Saved as a test chat.")} onClick={runTest}>{T(busy === 'test' ? 'Testing…' : 'Test the link')}</button></div>
+        <Row label={T('1 · Bot address (LiveChat → "API URL")')}><div className="mrow"><input readOnly value={lc.baseUrl} onFocus={(e) => e.target.select()} style={{ flexGrow: 1 }} aria-label={T('Bot address')} /><button className="btn" type="button" onClick={() => void copy(lc.baseUrl)}>{T('Copy')}</button><button className="btn pri" type="button" disabled={busy === 'test'} title={T("Sends “Can you help?” to the bot the way LiveChat does, using this merchant's answers. It shows the bot's side only; it cannot see whether LiveChat can reach this address. Saved as a test chat.")} onClick={runTest}>{T(busy === 'test' ? 'Testing…' : 'Test the link')}</button></div></Row>
         {test && (
           <div className="note" style={{ marginTop: 8, background: test.ok && test.hasKey ? 'var(--okbg)' : test.ok ? 'var(--warnbg)' : 'var(--badbg)' }}>
             <b>{T('The bot answered in {ms} ms', { ms: test.ms })}</b> ({test.decision}).{!test.hasKey && ' ' + T('Warning: there is no active key yet, so LiveChat cannot get this answer.')}
             <div style={{ whiteSpace: 'pre-wrap', marginTop: 6 }}>{test.answer}</div>
           </div>
         )}
-        <div className="sub" style={{ margin: '6px 0 14px' }}>{zh ? <>LiveChat 会自己加上 <span className="mono">/api/v1/ai/ask</span>。如果 LiveChat 运行在另一台电脑或 Docker 里，<span className="mono">localhost</span> 在那里不起作用：请使用那台电脑访问这个机器人的地址，或在 .env 里设置 <span className="mono">PUBLIC_URL</span>。</> : <>LiveChat adds <span className="mono">/api/v1/ai/ask</span> itself. If LiveChat runs on another computer or in Docker, <span className="mono">localhost</span> will not work from there: use the address that computer uses to reach this bot, or set <span className="mono">PUBLIC_URL</span> in .env.</>}</div>
-        <div className="mlbl">{T('2 · Bot key (LiveChat → "API Key")')}</div>
+        <div className="sub mhint">{zh ? <>LiveChat 会自己加上 <span className="mono">/api/v1/ai/ask</span>。如果 LiveChat 运行在另一台电脑或 Docker 里，<span className="mono">localhost</span> 在那里不起作用：请使用那台电脑访问这个机器人的地址，或在 .env 里设置 <span className="mono">PUBLIC_URL</span>。</> : <>LiveChat adds <span className="mono">/api/v1/ai/ask</span> itself. If LiveChat runs on another computer or in Docker, <span className="mono">localhost</span> will not work from there: use the address that computer uses to reach this bot, or set <span className="mono">PUBLIC_URL</span> in .env.</>}</div>
+        <Row label={T('2 · Bot key (LiveChat → "API Key")')}>
         {fresh ? (
           <div className="note" style={{ background: 'var(--okbg)' }}>
             <b>{T('Copy this key now. It is shown only once.')}</b>
@@ -108,15 +106,16 @@ export default function MerchantPage() {
           <div className="keyline"><span className="mono">{key.prefix}…</span><Pill c="ok">{T('Active')}</Pill>
             <details className="kdet"><summary>{T('Details')}</summary><span className="sub">{T('Made')} {when(key.createdAt, T)}{key.createdBy ? ' ' + T('by {u}', { u: key.createdBy }) : ''} · {T('last used by LiveChat:')} {when(key.lastUsedAt, T)}{lc.stoppedKeys ? ' · ' + T(lc.stoppedKeys > 1 ? '{n} older keys stopped' : '1 older key stopped', { n: lc.stoppedKeys }) : ''}</span></details></div>
         ) : <div className="sub">{T('No key yet. LiveChat cannot use the bot until you make one.')}</div>}
+        <div className="mrow" style={{ marginTop: 8 }}>
+          <button className={'btn' + (key ? '' : ' pri')} type="button" disabled={busy === 'key'} onClick={makeKey}>{T(key ? 'Replace key' : 'Make key')}</button>
+          {key && <button className="btn danger" type="button" disabled={busy === 'stop'} onClick={stopKey}>{T('Stop key')}</button>}
+        </div>
+        </Row>
         {key && (key.lastUsedAt
           ? (Date.now() - new Date(key.lastUsedAt).getTime() < 30 * 60000
             ? <div className="note" role="status" style={{ background: 'var(--okbg)', marginTop: 10 }}><b>✓ {T('LiveChat is connected.')}</b> {T('Its last call to the bot: {d}.', { d: when(key.lastUsedAt, T) })}</div>
             : <div className="note" role="status" style={{ background: 'var(--warnbg)', marginTop: 10 }}><b>{T('LiveChat has not called the bot lately.')}</b> {T('Its last call with this key was {d}. If the bot does not answer now, LiveChat is not using this key: check that the same merchant is chosen in LiveChat, its AI Bot is on, and the key and address there are these ones.', { d: when(key.lastUsedAt, T) })}</div>)
           : <div className="note" role="status" style={{ background: 'var(--warnbg)', marginTop: 10 }}><b>{T('Waiting for LiveChat…')}</b> {T('The bot cannot see inside LiveChat. This turns green when LiveChat calls the bot with this key: paste the key in LiveChat, switch the bot on, and send a test message. This page looks again every few seconds.')}</div>)}
-        <div className="mrow" style={{ marginTop: 10 }}>
-          <button className={'btn' + (key ? '' : ' pri')} type="button" disabled={busy === 'key'} onClick={makeKey}>{T(key ? 'Replace key' : 'Make key')}</button>
-          {key && <button className="btn danger" type="button" disabled={busy === 'stop'} onClick={stopKey}>{T('Stop key')}</button>}
-        </div>
       </Step>
 
       <HandoffSync code={m.code} />
@@ -130,8 +129,9 @@ export default function MerchantPage() {
       </Step>
       <div className="card"><div className="mrow sp2"><div><b>{T('Usage & billing')}</b><div className="sub">{T('Tokens, calls and cost for this merchant are on the Usage & billing page.')}</div></div><button className="btn" type="button" onClick={() => nav('/admin/billing')}>{T('Open Usage & billing')} →</button></div></div>
       </>}
-      {tab === 'logins' && <div className="card"><div className="head"><div><h2>{T('Logins')}</h2><div className="sub">{T('Staff can only see their own merchant.')}</div></div><button className="btn" type="button" onClick={() => nav('/admin/users')}>{T('Manage logins')} →</button></div>
-        {m.logins.length ? <ul className="plain">{m.logins.map((l) => <li key={l}><b>{l}</b></li>)}</ul> : <div className="sub">{T('No staff login yet')}</div>}</div>}
+      {tab === 'logins' && <div className="card mlog"><div className="mhd"><div className="mdot" aria-hidden="true">👥</div><div className="mhb"><h3>{T('Logins')} <Pill>{m.logins.length}</Pill></h3><div className="sub">{T('Staff can only see their own merchant.')}</div></div>
+        <button className="btn pri" type="button" onClick={() => nav('/admin/users')}>＋ {T('Manage logins')}</button></div>
+        {m.logins.length ? <table className="mtable"><thead><tr><th>{T('Username')}</th><th>{T('Role')}</th></tr></thead><tbody>{m.logins.map((l) => <tr key={l}><td><b>{l}</b></td><td>{T('Staff')}</td></tr>)}</tbody></table> : <div className="sub mpad">{T('No staff login yet')}</div>}</div>}
       <div className="card dangerzone"><div className="mrow sp2"><div><b>{T('Archive this merchant')}</b><div className="sub">{T('It leaves the lists, and its bot key and staff logins stop working. Nothing is erased: you can restore it later.')}</div></div>
         <button className="btn danger" type="button" onClick={() => setArch('')}>{T('Archive merchant')}</button></div></div>
       {arch !== null && <Modal small label={T('Archive merchant')} onClose={() => setArch(null)}>
@@ -140,6 +140,7 @@ export default function MerchantPage() {
         <label className="fld"><span>{T('Type the merchant code {c} to confirm', { c: m.code })}</span><input autoFocus value={arch} onChange={(e) => setArch(e.target.value)} aria-label={T('Merchant code')} /></label>
         <div className="head" style={{ marginTop: 12 }}><button className="btn" type="button" onClick={() => setArch(null)}>{T('Cancel')}</button>
           <button className="btn danger" type="button" disabled={arch.trim().toUpperCase() !== m.code || busy === 'archive'} onClick={archive}>{T(busy === 'archive' ? 'Archiving…' : 'Archive merchant')}</button></div></Modal>}
+      </div>
     </div>
   );
 }
@@ -178,10 +179,16 @@ function SetupChecklist({ s, code, onMakeKey }: { s: Setup; code: string; onMake
 /** One numbered step of the merchant setup: a dot (a tick when done), a title with a short note, a status tag on the right, and the content. */
 function Step({ n, done, title, badge, tone, sub, children }: { n: number; done: boolean; title: string; badge: string; tone: string; sub: ReactNode; children: ReactNode }) {
   return (
-    <div className="card mstep" id={'mstep-' + n}><div className={'mdot' + (done ? '' : ' todo')} aria-hidden="true">{done ? '✓' : n}</div>
-      <div className="mbody"><h3 style={{ margin: 0 }}>{title}</h3><div className="sub" style={{ marginTop: 2 }}>{sub}</div><div style={{ marginTop: 14 }}>{children}</div></div>
-      <Pill c={tone}>{badge}</Pill></div>
+    <div className="card mstep" id={'mstep-' + n}>
+      <div className="mhd"><div className={'mdot' + (done ? '' : ' todo')} aria-hidden="true">{done ? '✓' : n}</div>
+        <div className="mhb"><h3>{title}</h3><div className="sub">{sub}</div></div><Pill c={tone}>{badge}</Pill></div>
+      <div className="mbd">{children}</div></div>
   );
+}
+
+/** One setting on a row: its name and hint on the left, the box and buttons on the right. */
+function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children: ReactNode }) {
+  return <div className="mrw"><div className="mrl"><b>{label}</b>{hint ? <span className="sub">{hint}</span> : null}</div><div className="mrc">{children}</div></div>;
 }
 
 function AiKeyRow({ code, provider, title, help, row, onChange }: { code: string; provider: 'anthropic' | 'openai'; title: string; help: string; row: AiRow; onChange: () => Promise<void> }) {
@@ -196,16 +203,14 @@ function AiKeyRow({ code, provider, title, help, row, onChange }: { code: string
     try { await api(`/api/admin/merchants/${code}/ai-key/remove`, { provider }); await onChange(); p.toast(T('Key removed')); } catch (e) { p.toast((e as Error).message); }
   };
   return (
-    <div style={{ borderTop: '1px solid var(--line)', marginTop: 12, paddingTop: 12 }}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><b>{title}</b>
-        {row.using === 'merchant' ? <Pill c="ok">{T('Own key')} ····{row.last4}</Pill> : row.using === 'shared' ? <Pill c="info">{T('Using the shared key')}</Pill> : <Pill>{T('Off')}</Pill>}</div>
-      <div className="sub">{T(help)}{row.configured ? ' ' + T('Saved {d}', { d: when(row.updatedAt, T) }) + (row.updatedBy ? ' ' + T('by {u}', { u: row.updatedBy }) : '') + '.' : ''}</div>
-      <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-        <input type="password" autoComplete="off" placeholder={T(row.configured ? 'Paste a new key to replace it' : 'Paste the key')} value={val} onChange={(e) => setVal(e.target.value)} style={{ flexGrow: 1, minWidth: 220 }} aria-label={T('{t} key', { t: title })} />
+    <Row label={<>{title} {row.using === 'merchant' ? <Pill c="ok">{T('Own key')} ····{row.last4}</Pill> : row.using === 'shared' ? <Pill c="info">{T('Using the shared key')}</Pill> : <Pill>{T('Off')}</Pill>}</>}
+      hint={<>{T(help)}{row.configured ? ' ' + T('Saved {d}', { d: when(row.updatedAt, T) }) + (row.updatedBy ? ' ' + T('by {u}', { u: row.updatedBy }) : '') + '.' : ''}</>}>
+      <div className="mrow" style={{ flexWrap: 'wrap' }}>
+        <input type="password" autoComplete="off" placeholder={T(row.configured ? 'Paste a new key to replace it' : 'Paste the key')} value={val} onChange={(e) => setVal(e.target.value)} style={{ flexGrow: 1, minWidth: 180 }} aria-label={T('{t} key', { t: title })} />
         <button className="btn pri" type="button" disabled={busy || val.trim().length < 12} onClick={save}>{T(row.configured ? 'Replace key' : 'Save key')}</button>
         {row.configured && <button className="btn" type="button" onClick={remove}>{T('Remove')}</button>}
       </div>
-    </div>
+    </Row>
   );
 }
 
@@ -222,18 +227,17 @@ function HandoffSync({ code }: { code: string }) {
   return (
     <Step n={2} done={l.configured && !l.error} title={T('Human Handoff')} badge={badge} tone={!l.configured ? '' : l.error ? 'bad' : 'ok'} sub={sub}>
       {l.configured ? <>
-        <div className="mrow" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
-          <label className="fld"><span>{T('Ask for a person after N replies')}</span><input type="number" min={0} max={100} value={n} onChange={(e) => setN(e.target.value)} style={{ width: 120 }} /></label>
+        <Row label={T('Ask for a person after N replies')}><div className="mrow" style={{ flexWrap: 'wrap' }}>
+          <input aria-label={T('Ask for a person after N replies')} type="number" min={0} max={100} value={n} onChange={(e) => setN(e.target.value)} style={{ width: 100 }} />
           <button className="btn pri" type="button" disabled={!!busy || n === '' || Number(n) === l.handoffAfterReplies} onClick={() => run('push', () => api<LcLink>(base + '/handoff', { value: Number(n) }), 'Saved in LiveChat and here')}>{T('Save to LiveChat')}</button>
           <button className="btn" type="button" disabled={!!busy} onClick={() => run('sync', () => api<LcLink>(base + '/sync', {}), 'Copied from LiveChat')}>{T('Sync now')}</button>
-          <button className="btn ghost" type="button" disabled={!!busy} onClick={() => run('rm', async () => { await api(base + '/remove', {}); return { configured: false, baseUrl: null, email: null, handoffAfterReplies: null, syncedAt: null, error: null }; }, 'Disconnected')}>{T('Disconnect')}</button></div>
-        <div className="sub" style={{ marginTop: 8 }}>{T('Connected to')} <span className="mono">{l.baseUrl}</span> {T('as')} {l.email}.{l.syncedAt ? ' ' + T('Last copied {d}.', { d: when(l.syncedAt, T) }) : ''}{l.error ? <> <Pill c="bad">{l.error}</Pill></> : null}</div>
+          <button className="btn ghost" type="button" disabled={!!busy} onClick={() => run('rm', async () => { await api(base + '/remove', {}); return { configured: false, baseUrl: null, email: null, handoffAfterReplies: null, syncedAt: null, error: null }; }, 'Disconnected')}>{T('Disconnect')}</button></div></Row>
+        <div className="sub mhint">{T('Connected to')} <span className="mono">{l.baseUrl}</span> {T('as')} {l.email}.{l.syncedAt ? ' ' + T('Last copied {d}.', { d: when(l.syncedAt, T) }) : ''}{l.error ? <> <Pill c="bad">{l.error}</Pill></> : null}</div>
       </> : <>
-        <div className="form">
-          <label className="fld"><span>{T('LiveChat address')}</span><input value={l.baseUrl ?? f.baseUrl} placeholder="http://localhost:8080" onChange={(e) => setF({ ...f, baseUrl: e.target.value })} /></label>
-          <label className="fld"><span>{T("This merchant's LiveChat email")}</span><input value={f.email} autoComplete="off" onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
-          <label className="fld"><span>{T('Password (saved encrypted)')}</span><input type="password" value={f.password} autoComplete="off" onChange={(e) => setF({ ...f, password: e.target.value })} /></label></div>
-        <div className="mrow" style={{ marginTop: 10 }}><button className="btn pri" type="button" disabled={!!busy} onClick={() => run('connect', () => api<LcLink>(base, f), 'Connected to LiveChat')}>{T(busy === 'connect' ? 'Checking…' : 'Connect and copy the number')}</button></div></>}
+        <Row label={T('LiveChat address')}><input aria-label={T('LiveChat address')} value={l.baseUrl ?? f.baseUrl} placeholder="http://localhost:8080" onChange={(e) => setF({ ...f, baseUrl: e.target.value })} /></Row>
+        <Row label={T("This merchant's LiveChat email")}><input aria-label={T("This merchant's LiveChat email")} value={f.email} autoComplete="off" onChange={(e) => setF({ ...f, email: e.target.value })} /></Row>
+        <Row label={T('Password (saved encrypted)')}><input aria-label={T('Password (saved encrypted)')} type="password" value={f.password} autoComplete="off" onChange={(e) => setF({ ...f, password: e.target.value })} /></Row>
+        <div className="mrow" style={{ marginTop: 12 }}><button className="btn pri" type="button" disabled={!!busy} onClick={() => run('connect', () => api<LcLink>(base, f), 'Connected to LiveChat')}>{T(busy === 'connect' ? 'Checking…' : 'Connect and copy the number')}</button></div></>}
       {msg && <div className="note" style={{ marginTop: 8, background: 'var(--badbg)' }}>{msg}</div>}
     </Step>
   );
