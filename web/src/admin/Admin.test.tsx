@@ -1358,17 +1358,17 @@ describe('Control panel', () => {
     expect(screen.getByText(/Not under a topic yet/)).toBeTruthy();                                // xyzzy has no topic yet
     expect(screen.getByText('xyzzy')).toBeTruthy();
   });
-  it('Merchant settings: only an admin has the Audit log tab, with who, action, result, reason and address', async () => {
-    const a = open('admin', '/admin/set');
-    await userEvent.click(await screen.findByRole('tab', { name: 'Audit log' }));
+  it('Audit log: its own menu page for an admin (who, action, result, reason, address), not for staff', async () => {
+    const a = open('admin', '/admin/audit');
     expect(await screen.findByText('Wrong username or password.')).toBeTruthy();
-    expect(screen.getAllByText('203.0.113.9').length).toBe(2); const tb = within(document.querySelector('.atable') as HTMLElement); expect(tb.getByText('Failed')).toBeTruthy(); expect(tb.getByText('Success')).toBeTruthy();
+    expect(screen.getAllByText('203.0.113.9').length).toBe(2);
+    const tb = within(document.querySelector('.atable') as HTMLElement); expect(tb.getByText('Failed')).toBeTruthy(); expect(tb.getByText('Success')).toBeTruthy();
     expect(screen.getByText('pairs: 3 items')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Download CSV' }).getAttribute('href')).toContain('/api/admin/audit.csv?');
+    expect(screen.queryByRole('tab', { name: 'Audit log' })).toBeNull();                          // no longer a tab in Merchant settings
     a.unmount();
-    open('staff', '/admin/set');
-    expect(await screen.findByRole('tab', { name: 'General' })).toBeTruthy();
-    expect(screen.queryByRole('tab', { name: 'Audit log' })).toBeNull();
+    open('staff', '/admin/audit');
+    expect(await screen.findByText('Only an admin can use this screen.')).toBeTruthy();
   });
   it('shows the stat tiles, the basics and the bot instructions with presets on Merchant settings, and locks the basics for staff', async () => {
     const { unmount } = open('admin', '/admin/set');

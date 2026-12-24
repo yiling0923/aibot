@@ -89,7 +89,7 @@ function Form() {
   const basicsDirty = basicsDirty0();
   function basicsDirty0() { return !!b && (f.name !== b.name || f.domain !== b.domain || f.limit !== (b.monthlyTokenLimit === null ? '' : String(b.monthlyTokenLimit)) || f.retention !== (b.retentionDays ? String(b.retentionDays) : '') || f.currency !== (b.currency || 'RM') || [...f.languages].sort().join() !== [...b.languages].sort().join()); }
   const side = (_tab: string, body: React.ReactNode) => <div className="sett">{body}</div>;          // the cards of a tab, one under the other
-  const TABS: [string, string][] = [['general', T('General')], ['replies', T('Replies')], ['handoff', T('Handoff')], ['ai', T('AI help')], ['messages', T('Messages')], ...(p.isAdmin ? [['audit', T('Audit log')] as [string, string]] : [])];
+  const TABS: [string, string][] = [['general', T('General')], ['replies', T('Replies')], ['handoff', T('Handoff')], ['ai', T('AI help')], ['messages', T('Messages')]];
   const cur = TABS.some(([k]) => k === tab) ? tab : 'general';
   const adm = lock ? ' ' + T('(admin only)') : '';
   return (
@@ -155,7 +155,6 @@ function Form() {
         <div className="sfull"><label className="sflab" htmlFor="m-handoff">{T('Message when transferring to a human')}</label><textarea id="m-handoff" lang={lang} value={s.handoff[lang] || ''} onChange={(e) => msg('handoff', e.target.value)} /></div>
       </SCard>
       </>)}
-      {cur === 'audit' && p.isAdmin && <AuditLog merchant={p.merchant} merchantName={p.M.name} />}
       {changed.length > 0 && <div className="ubar" role="region" aria-label={T('Unsaved changes')}><b>{T(changed.length === 1 ? '1 unsaved change' : '{n} unsaved changes', { n: changed.length })}</b><span className="ulist">{changed.join(' · ')}</span>
         <span className="uact"><button className="btn" type="button" onClick={discard}>{T('Discard')}</button><button className="btn pri" type="button" onClick={() => void saveAll(true)}>{T('Save')}</button></span></div>}
     </>
