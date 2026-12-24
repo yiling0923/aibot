@@ -235,9 +235,11 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;box
 .mpage .mside .cbody b{font-size:12.5px}.mpage .mside .cbody .sub{font-size:11.5px}
 .mpage .mside .chk>.btn{margin-left:30px;flex-basis:auto}
 .mpage .mkvs .mkv{display:flex;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:1px solid #eef2f8}.mpage .mkvs .mkv:last-child{border:0}.mpage .mkvs .mkv span{color:var(--muted)}.mpage .mkvs .mkv b{font-weight:700}
-.main .mpage .mside .card>.head{padding:13px 16px 4px!important;position:relative;display:block}
-.main .mpage .mside .card>.head>div{padding-right:58px}
-.main .mpage .mside .card>.head>.btn{position:absolute;top:11px;right:12px}
+.main .mpage .mside .card>.head{padding:13px 16px 4px!important;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.main .mpage .mside .card>.head>div{flex:1;min-width:0}
+.main .mpage .mside .card>.head>.btn{flex:none;white-space:nowrap}
+.main .mpage .mside .card.thin>.head{padding:11px 16px!important;align-items:center}
+.main .mpage .mside .card.thin>.head h2{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .mpage .mside .cbody{flex:1 1 calc(100% - 34px)}
 .mpage .mside .chk>.btn{margin-left:30px;margin-top:-2px}
 .main .mpage .mside .card>.head:first-child{margin:0!important}
