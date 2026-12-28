@@ -63,7 +63,7 @@ export function BulkButtons({ n, topics, canTranslate, onLive, onDraft, onTopic,
       <button className="btn sm" type="button" onClick={onLive}><span aria-hidden="true">● </span>{t('Set live')}</button>
       <button className="btn sm" type="button" onClick={onDraft}><span aria-hidden="true">○ </span>{t('Set draft')}</button>
       <select className="btn sm bsel" aria-label={t('Change topic')} value="" onChange={(e) => { if (e.target.value) onTopic(e.target.value); }}>
-        <option value="">{t('Change topic')} ▾</option>{topics.map((x) => <option key={x} value={x}>{x}</option>)}
+        <option value="">{t('Change topic')}</option>{topics.map((x) => <option key={x} value={x}>{x}</option>)}
       </select>
       <button className="btn sm" type="button" disabled={!canTranslate} title={t(canTranslate ? 'Fill the empty languages of the ticked entries with the AI' : 'The AI is off. Add the Anthropic key to .env.')} onClick={onTranslate}>{t('Translate empty')}</button>
       <button className="btn sm" type="button" onClick={onReplace}><span aria-hidden="true">⇄ </span>{t('Find & replace…')}</button>

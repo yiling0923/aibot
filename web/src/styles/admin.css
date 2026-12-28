@@ -1034,3 +1034,12 @@ details.moreopt{background:none;padding:0}
 .gscroll{container-type:inline-size}
 .kbgrid thead th.gbulk{padding:6px 0}.kbgrid thead th.gbulk .bbar{position:sticky;left:250px;width:calc(100cqw - 266px);padding:2px 8px 2px 0}
 .kbgrid thead th.gbulkh input:indeterminate{background:var(--accent) linear-gradient(#fff,#fff) center/9px 2px no-repeat;border-color:var(--accent);appearance:none;-webkit-appearance:none;border:1.5px solid var(--accent);border-radius:5px}
+/* bulk bar: one row, every control the same height, the tick box right at the start */
+.kbgrid thead th.gbulk{padding:8px 0}
+.kbgrid thead th.gbulk .gbrow{position:sticky;left:0;width:calc(100cqw - 16px);display:flex;align-items:center;gap:12px;padding:0 8px 0 10px}
+.kbgrid thead th.gbulk .gbrow>input{flex:none;width:17px;height:17px;margin:0;accent-color:var(--accent)}
+.kbgrid thead th.gbulk .gbrow:has(input:indeterminate)>input{appearance:none;-webkit-appearance:none;background:var(--accent) linear-gradient(#fff,#fff) center/9px 2px no-repeat;border:1.5px solid var(--accent);border-radius:5px}
+.kbgrid thead th.gbulk .bbar{position:static;width:auto;flex:1;padding:0;gap:8px}
+.bbar .bn{font-size:14px;margin-right:4px}
+.bbar .btn.sm,.bbar select.bsel{height:34px;box-sizing:border-box;padding:0 13px;font-size:13px;font-weight:600;line-height:1;display:inline-flex;align-items:center;gap:6px;border-radius:9px}
+.bbar select.bsel{padding:0 8px 0 11px;appearance:auto;-webkit-appearance:menulist;min-width:130px;color:var(--fg)}
