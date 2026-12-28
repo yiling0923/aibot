@@ -1241,7 +1241,7 @@ describe('Control panel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Open Languages' }));
     expect(await screen.findByText('Languages for LuckyPay')).toBeTruthy();
     expect(screen.queryByText('Set the languages first.')).toBeNull();                                      // not shown on the Languages tab itself
-    cleanup(); open('staff', '/admin/kb');
+    cleanup(); localStorage.removeItem('kbTab'); open('staff', '/admin/kb');                                // the tab is remembered: start on Entries again
     expect(await screen.findByText(/Ask an admin to choose the country/)).toBeTruthy(); expect(screen.queryByRole('button', { name: 'Open Languages' })).toBeNull();
     cleanup(); open('staff', '/admin/imp');                                                                 // also on the Import page
     expect(await screen.findByText('Set the languages first.')).toBeTruthy();
