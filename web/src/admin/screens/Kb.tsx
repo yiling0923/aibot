@@ -34,7 +34,9 @@ export default function Kb() {
   const [ed, setEd] = useState<Ed | null>(null);
   const [view, setViewState] = useState<'list' | 'table'>(() => { try { return localStorage.getItem('kbView') === 'list' ? 'list' : 'table'; } catch { return 'table'; } });
   const setView = (v: 'list' | 'table') => { setViewState(v); try { localStorage.setItem('kbView', v); } catch { /* ignore */ } };
-  const loc = useLocation(); const [tab, setTab] = useState<'entries' | 'languages'>(() => ((loc.state as { tab?: string } | null)?.tab === 'languages' ? 'languages' : 'entries')); const [trAll, setTrAll] = useState(false); const tj = useTranslateJobs();
+  const loc = useLocation(); const [tab, setTabState] = useState<'entries' | 'languages'>(() => { const from = (loc.state as { tab?: string } | null)?.tab; if (from) return from === 'languages' ? 'languages' : 'entries'; try { return localStorage.getItem('kbTab') === 'languages' ? 'languages' : 'entries'; } catch { return 'entries'; } });
+  /* a refresh keeps you on the same tab */
+  const setTab = (v: 'entries' | 'languages') => { setTabState(v); try { localStorage.setItem('kbTab', v); } catch { /* ignore */ } }; const [trAll, setTrAll] = useState(false); const tj = useTranslateJobs();
   const [bulk, setBulk] = useState<null | 'field' | 'replace' | 'paste'>(null);
   const [sel, setSel] = useState<Set<number>>(new Set());                 // entries ticked for a bulk action
   useEffect(() => { setSel(new Set()); }, [p.merchant]);

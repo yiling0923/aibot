@@ -1082,6 +1082,15 @@ describe('Control panel', () => {
     await userEvent.hover(days[0]);
     expect(screen.getByRole('tooltip').textContent).toMatch(/14/);
   });
+  it('Knowledge base: a refresh on the Languages tab stays on the Languages tab', async () => {
+    withKb = true; open('staff', '/admin/kb');
+    await userEvent.click(await screen.findByRole('button', { name: 'Languages' }));
+    expect(localStorage.getItem('kbTab')).toBe('languages');
+    cleanup(); open('staff', '/admin/kb');                                                                       // the page is opened again, as after a refresh
+    expect(await screen.findByText(/Languages for /)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Entries' }));
+    expect(localStorage.getItem('kbTab')).toBe('entries');
+  });
   it('Knowledge base table: ticking rows turns the header into the bulk bar, and Find & replace shows the change before it is made', async () => {
     withKb = true; localStorage.setItem('kbView', 'table'); open('staff', '/admin/kb');
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Select dep_limit' }));
