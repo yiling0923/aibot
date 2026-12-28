@@ -333,3 +333,12 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;box
 .ov .pane.modal textarea{min-height:0}
 .ov .pane.modal .btn:not(.pri):not(.danger){border:1px solid #6f7f98!important;background:#fff}
 .ov .pane.modal .btn:not(.pri):not(.danger):hover{background:#eef3fb;border-color:var(--accent,#2563eb)!important}
+/* example questions row: the buttons are as tall as the box beside them, Add is blue, Suggest with AI is purple */
+.ov .pane.modal .addrow.exrow{display:flex;align-items:stretch;gap:8px;flex-wrap:nowrap}
+.ov .pane.modal .addrow.exrow>input{height:auto;min-height:38px}
+.ov .pane.modal .exrow .btn{height:auto!important;min-height:38px;margin:0!important;padding:0 18px;font-size:13px;font-weight:700;display:inline-flex;align-items:center;white-space:nowrap}
+.ov .pane.modal .exrow .btn.exadd{background:var(--accent,#2563eb)!important;color:#fff;border:1px solid var(--accent,#2563eb)!important}
+.ov .pane.modal .exrow .btn.exadd:hover{filter:brightness(1.08);background:var(--accent,#2563eb)!important}
+.ov .pane.modal .exrow .btn.exai{background:#efe9ff!important;color:#5b34c9;border:1px solid #8f73e6!important}
+.ov .pane.modal .exrow .btn.exai:hover{background:#e3d9ff!important;border-color:#6d49d8!important}
+.ov .pane.modal .exrow .btn:disabled{opacity:.6}
