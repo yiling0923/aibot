@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import type { RowDataPacket } from 'mysql2/promise';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { createPool, type Pool } from '../src/db/pool';
@@ -8,7 +9,7 @@ import { buildApp } from '../src/server/app';
 import { bestPair, matchAll, fits, hasPhrase, subWords, tokens, type Pair } from '../src/feed/words';
 import { readPairs, syncFeed, syncAllFeeds } from '../src/feed/store';
 import { FeedClient, FeedError } from '../src/feed/client';
-import { Tenants } from '../src/db/tenants';
+import { Tenants, tbl } from '../src/db/tenants';
 
 const SENTENCES = [
   'deposit how to?', 'how to deposit ah', 'depo how', 'how do i deposit', 'deposit how long', 'depo how long ah', 'how long deposit take',
@@ -194,6 +195,22 @@ describe.skipIf(!reachable)('keyword pairing: sync, pairs, publish, and the bot 
       const r = (await ask(m, 'c-' + i)).json();
       expect(r.answer, m).not.toBe('Deposit answer.'); expect(r.decision, m).not.toBe('answer');
     }
+    await as(staff, 'POST', '/api/admin/pairing/revert', { merchant: 'MERCH_A' });
+  });
+  it('a pair can point to a Knowledge base entry: the bot answers with the entry\'s answer, a switched-off entry makes the pair skipped, and the Knowledge base page can count the pairs', async () => {
+    const T = (n: string) => tbl(db, n);
+    const [e] = (await pool!.query<RowDataPacket[]>(`SELECT e.id, e.intent_key, t.answer_text FROM ${T('kb_entries')} e JOIN ${T('kb_translations')} t ON t.kb_id = e.id WHERE e.status = 'live' AND t.language = 'en' AND t.answer_text <> '' AND e.entry_type = 'answer' LIMIT 1`))[0];
+    expect(e, 'the demo merchant has a live English entry').toBeTruthy();
+    const saved = (await as(staff, 'POST', '/api/admin/pairing/pairs', { merchant: 'MERCH_A', pairs: [{ keyword: 'deposit', name: 'Deposit', words: [], sentences: ['deposit 100'], entry: e.intent_key, answer: 'Typed text that must not be used.' }] })).json();
+    expect(saved.pairs[0].entry).toBe(e.intent_key);
+    expect((await as(staff, 'GET', '/api/admin/pairing/usage?merchant=MERCH_A')).json().usage).toEqual({ [e.intent_key]: { pairs: 1, sentences: 1 } });
+    expect((await as(staff, 'GET', '/api/admin/pairing/usage?merchant=MERCH_B')).statusCode).toBe(403);                       // staff of another merchant
+    await as(staff, 'POST', '/api/admin/pairing/publish', { merchant: 'MERCH_A' });
+    expect((await ask('deposit 100', 'e-1')).json().answer).toBe(e.answer_text);                                        // the entry's answer, not the text typed in the pair
+    const t = (await as(staff, 'POST', '/api/admin/pairing/test', { merchant: 'MERCH_A', text: 'deposit 100' })).json(); expect(t.live.answer).toBe(e.answer_text);
+    await pool!.query(`UPDATE ${T('kb_entries')} SET status = 'draft' WHERE id = ?`, [e.id]);                             // the entry is switched off
+    expect((await ask('deposit 100', 'e-2')).json().answer).not.toBe(e.answer_text);                                    // the pair is skipped, the old rules answer
+    await pool!.query(`UPDATE ${T('kb_entries')} SET status = 'live' WHERE id = ?`, [e.id]);
     await as(staff, 'POST', '/api/admin/pairing/revert', { merchant: 'MERCH_A' });
   });
 });

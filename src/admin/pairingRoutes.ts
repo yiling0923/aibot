@@ -7,11 +7,12 @@ import { ask, AskError } from '../connector/ask';
 import type { Bot } from '../bot/responder';
 import type { Store } from '../bot/store';
 import { FeedError } from '../feed/client';
-import { coverage, listSentences, publish, revert, readConnection, readPairs, saveConnection, saveDraft, spellingsMap, syncFeed, type FetchFn } from '../feed/store';
+import { coverage, entryUsage, listSentences, pairAnswer, publish, revert, readConnection, readPairs, saveConnection, saveDraft, spellingsMap, syncFeed, type FetchFn } from '../feed/store';
 import { bestPair, matchAll, type Pair } from '../feed/words';
+import { detectTextLanguage } from '../engine/detect';
 
 const q = async <T extends RowDataPacket = RowDataPacket>(pool: Pool, sql: string, p: unknown[] = []) => (await pool.query<T[]>(sql, p))[0];
-const same = (a: Pair[], b: Pair[]) => JSON.stringify(a.map((p) => [p.keyword, p.name, p.words, p.answer, p.sentences ?? []])) === JSON.stringify(b.map((p) => [p.keyword, p.name, p.words, p.answer, p.sentences ?? []]));
+const same = (a: Pair[], b: Pair[]) => JSON.stringify(a.map((p) => [p.keyword, p.name, p.words, p.answer, p.sentences ?? [], p.entry ?? null])) === JSON.stringify(b.map((p) => [p.keyword, p.name, p.words, p.answer, p.sentences ?? [], p.entry ?? null]));
 
 /** The Keywords pairing page: the keywords LiveChat reports, the pairs staff make, and publishing them so the bot answers by them. */
 export function pairingRoutes(app: FastifyInstance, ctx: { pool: Pool; fetchFn?: FetchFn; getBot?: () => Promise<Bot>; store?: Store; timeoutMs?: number }) {
@@ -37,6 +38,12 @@ export function pairingRoutes(app: FastifyInstance, ctx: { pool: Pool; fetchFn?:
       connection: { configured: conn.configured, baseUrl: conn.baseUrl, last4: conn.last4 }, keywords, words, pairs, coverage: await coverage(pool, t.db, pairs),
       botMode: String(mm?.bot_mode ?? 'answering'), syncedAt: meta.synced_at ?? null, publishedAt: meta.published_at ?? null, livePairs: live.length, changed: !same(pairs, live),
     };
+  });
+
+  /** For the Knowledge base page: how many pairs point to each entry. */
+  app.get<{ Querystring: { merchant: string } }>('/api/admin/pairing/usage', async (req, reply) => {
+    const code = String(req.query.merchant ?? ''), t = await tenantOf(req, reply, code); if (!t) return;
+    return { usage: await entryUsage(pool, t.db) };
   });
 
   /** The customer sentences of one keyword (newest first) for the list on the left. */
@@ -81,7 +88,8 @@ export function pairingRoutes(app: FastifyInstance, ctx: { pool: Pool; fetchFn?:
     const code = String(req.body?.merchant ?? ''), t = await tenantOf(req, reply, code); if (!t) return;
     const text = String(req.body?.text ?? '').slice(0, 500), sp = await spellingsMap(pool, t.db), of = (k: string) => sp.get(k) ?? [];
     const draft = bestPair(text, await readPairs(pool, t.db), of), live = bestPair(text, await readPairs(pool, t.db, true), of);
-    return { draft, live, drafts: matchAll(text, await readPairs(pool, t.db), of) };
+    const lang = detectTextLanguage(text) ?? 'en', shown = async (x: Pair | null) => (x ? { ...x, answer: await pairAnswer(pool, t.db, x, lang) } : null);      // a pair that points to an entry shows the entry's answer
+    return { draft: await shown(draft), live: await shown(live), drafts: await Promise.all(matchAll(text, await readPairs(pool, t.db), of).map(shown)) };
   });
   /** "Test chat": asks this merchant's bot one question exactly as LiveChat would (same code, saved as a test chat), so no LiveChat is needed. */
   app.post<{ Body: { merchant?: string; text?: string; session?: string } }>('/api/admin/pairing/chat', async (req, reply) => {

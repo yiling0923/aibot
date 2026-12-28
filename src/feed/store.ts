@@ -77,24 +77,25 @@ const cleanPair = (p: Partial<Pair>, i: number) => ({
   keyword: String(p.keyword ?? '').trim().toLowerCase().slice(0, 80), name: String(p.name ?? '').trim().slice(0, 120) || 'New pair',
   words: [...new Set((Array.isArray(p.words) ? p.words : []).map((w) => String(w).trim().toLowerCase().slice(0, 80)).filter(Boolean))].slice(0, 6),
   answer: p.answer ? String(p.answer).trim().slice(0, 2000) || null : null, position: i,
+  entry: p.entry ? String(p.entry).trim().slice(0, 120) || null : null,
   sentences: [...new Set((Array.isArray(p.sentences) ? p.sentences : []).map((x) => String(x).trim().slice(0, 1000)).filter(Boolean))].slice(0, 100),
 });
 
 export async function readPairs(pool: Pool, db: string, live = false): Promise<Pair[]> {
-  const rows = await q(pool, `SELECT id, keyword, name, words, answer, sentences FROM ${tbl(db, live ? 'kw_pairs_live' : 'kw_pairs')} ORDER BY position, id`);
-  return rows.map((r) => ({ id: Number(r.id), keyword: r.keyword, name: r.name, words: json<string[]>(r.words, []), answer: r.answer ?? null, sentences: json<string[]>(r.sentences, []) }));
+  const rows = await q(pool, `SELECT id, keyword, name, words, answer, sentences, entry_key FROM ${tbl(db, live ? 'kw_pairs_live' : 'kw_pairs')} ORDER BY position, id`);
+  return rows.map((r) => ({ id: Number(r.id), keyword: r.keyword, name: r.name, words: json<string[]>(r.words, []), answer: r.answer ?? null, sentences: json<string[]>(r.sentences, []), entry: r.entry_key ?? null }));
 }
 /** Saves the whole draft list (what the page shows). Pairs with no words are not pairs yet and are left out. */
 export async function saveDraft(pool: Pool, db: string, pairs: Partial<Pair>[]): Promise<Pair[]> {
   const T = tbl(db, 'kw_pairs'), list = pairs.map(cleanPair).filter((p) => p.keyword && (p.words.length || p.sentences.length));
   await pool.query(`DELETE FROM ${T}`);
-  for (const p of list) await pool.query(`INSERT INTO ${T}(keyword, name, words, answer, position, sentences) VALUES(?,?,?,?,?,?)`, [p.keyword, p.name, JSON.stringify(p.words), p.answer, p.position, JSON.stringify(p.sentences)]);
+  for (const p of list) await pool.query(`INSERT INTO ${T}(keyword, name, words, answer, position, sentences, entry_key) VALUES(?,?,?,?,?,?,?)`, [p.keyword, p.name, JSON.stringify(p.words), p.answer, p.position, JSON.stringify(p.sentences), p.entry]);
   return readPairs(pool, db);
 }
 export async function publish(pool: Pool, db: string): Promise<number> {
   const live = tbl(db, 'kw_pairs_live');
   await pool.query(`DELETE FROM ${live}`);
-  await pool.query(`INSERT INTO ${live}(id, keyword, name, words, answer, position, sentences) SELECT id, keyword, name, words, answer, position, sentences FROM ${tbl(db, 'kw_pairs')}`);
+  await pool.query(`INSERT INTO ${live}(id, keyword, name, words, answer, position, sentences, entry_key) SELECT id, keyword, name, words, answer, position, sentences, entry_key FROM ${tbl(db, 'kw_pairs')}`);
   await pool.query(`INSERT INTO ${tbl(db, 'kw_meta')}(k, v) VALUES('published_at', NOW()) ON DUPLICATE KEY UPDATE v = NOW()`);
   return (await readPairs(pool, db, true)).length;
 }
@@ -103,7 +104,7 @@ export async function publish(pool: Pool, db: string): Promise<number> {
 export async function revert(pool: Pool, db: string): Promise<number> {
   const draft = tbl(db, 'kw_pairs');
   await pool.query(`DELETE FROM ${draft}`);
-  await pool.query(`INSERT INTO ${draft}(keyword, name, words, answer, position, sentences) SELECT keyword, name, words, answer, position, sentences FROM ${tbl(db, 'kw_pairs_live')}`);
+  await pool.query(`INSERT INTO ${draft}(keyword, name, words, answer, position, sentences, entry_key) SELECT keyword, name, words, answer, position, sentences, entry_key FROM ${tbl(db, 'kw_pairs_live')}`);
   return (await readPairs(pool, db)).length;
 }
 
@@ -143,4 +144,24 @@ export async function listSentences(pool: Pool, db: string, keyword: string, sea
   const rows = await q(pool, `SELECT message_id, text FROM ${S} WHERE ${where} ORDER BY sent_at DESC, message_id DESC LIMIT ${Math.max(1, Math.min(500, Math.floor(limit)))}`, args);
   const [c] = await q(pool, `SELECT COUNT(*) AS n FROM ${S} WHERE ${where}`, args);
   return { sentences: rows.map((r) => ({ id: Number(r.message_id), text: String(r.text) })), total: Number(c?.n ?? 0) };
+}
+
+/** The answer of a Knowledge base entry in the customer's language (then English, then any language that has one). Null when the entry is missing, switched off (draft), past its end date, or still says TO WRITE: the pair is then skipped. */
+export async function entryAnswer(pool: Pool, db: string, key: string, lang: string): Promise<string | null> {
+  const rows = await q(pool, `SELECT t.language, t.answer_text FROM ${tbl(db, 'kb_entries')} e JOIN ${tbl(db, 'kb_translations')} t ON t.kb_id = e.id WHERE e.intent_key = ? AND e.status = 'live' AND (e.valid_to IS NULL OR e.valid_to >= CURDATE())`, [key]);
+  const ok = rows.filter((r) => String(r.answer_text ?? '').trim() && !/^\s*TO WRITE:/i.test(String(r.answer_text)));
+  const pick = ok.find((r) => r.language === lang) ?? ok.find((r) => r.language === 'en') ?? ok[0];
+  return pick ? String(pick.answer_text).trim() : null;
+}
+
+/** What the bot would say for a pair: the entry's answer if the pair points to an entry, else the text typed in the pair. */
+export async function pairAnswer(pool: Pool, db: string, pair: Pair, lang: string): Promise<string | null> {
+  return pair.entry ? entryAnswer(pool, db, pair.entry, lang) : pair.answer || null;
+}
+
+/** For the Knowledge base page: how many pairs (and how many customer sentences) point to each entry. Counts the saved draft, which is what the Pairing page shows. */
+export async function entryUsage(pool: Pool, db: string): Promise<Record<string, { pairs: number; sentences: number }>> {
+  const out: Record<string, { pairs: number; sentences: number }> = {};
+  for (const p of await readPairs(pool, db)) if (p.entry) { const o = (out[p.entry] ??= { pairs: 0, sentences: 0 }); o.pairs++; o.sentences += p.sentences?.length ?? 0; }
+  return out;
 }

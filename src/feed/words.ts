@@ -47,7 +47,7 @@ export function subWords(sentences: string[], main: string, spellings: string[],
   return keep;
 }
 
-export interface Pair { id: number; keyword: string; name: string; words: string[]; answer: string | null; sentences?: string[] }
+export interface Pair { id: number; keyword: string; name: string; words: string[]; answer: string | null; sentences?: string[]; entry?: string | null }
 
 /** A sub keyword may say where it must stand: "<how to" is before the main keyword, ">how" after it, plain "how" anywhere. */
 export function splitWord(w: string): { text: string; pos: 'before' | 'after' | 'any' } {

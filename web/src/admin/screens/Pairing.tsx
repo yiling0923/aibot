@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api';
 import { usePanel } from '../store';
 import { useT } from '../i18n';
 import '../../styles/pairing.css';
 import { Select } from '../Select';
 
-interface Pair { id?: number; key: string; keyword: string; name: string; words: string[]; answer: string; sentences: string[] }
+interface Pair { id?: number; key: string; keyword: string; name: string; words: string[]; answer: string; sentences: string[]; entry: string | null }
 interface KeywordRow { keyword: string; spellings: string[]; sentences: number; chats: number; customers: number }
 interface Page {
   connection: { configured: boolean; baseUrl: string | null; last4: string | null }; keywords: KeywordRow[]; words: Record<string, { word: string; n: number }[]>;
-  pairs: { id: number; keyword: string; name: string; words: string[]; answer: string | null; sentences?: string[] }[]; coverage: Record<string, { matched: number; total: number }>;
+  pairs: { id: number; keyword: string; name: string; words: string[]; answer: string | null; sentences?: string[]; entry?: string | null }[]; coverage: Record<string, { matched: number; total: number }>;
   botMode?: string; syncedAt: string | null; publishedAt: string | null; livePairs: number; changed: boolean;
 }
 interface Match { name: string; words: string[]; keyword: string; answer: string | null }
@@ -20,7 +21,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** A pair has no title to type: its name is made from its words ("Deposit how"). */
 const wordOf = (w: string) => ({ text: w.replace(/^[<>]/, ''), pos: w[0] === '<' ? 'before' : w[0] === '>' ? 'after' : 'any' });
 const nameOf = (x: Pick<Pair, 'keyword' | 'words'>) => cap([...x.words.filter((w) => w[0] === '<'), x.keyword, ...x.words.filter((w) => w[0] !== '<')].map((w) => w.replace(/^[<>]/, '')).join(' ').replace(/\[|\]/g, ''));
-const fromServer = (p: Page['pairs'][number]): Pair => ({ id: p.id, key: newKey(), keyword: p.keyword, name: p.name, words: p.words, answer: p.answer ?? '', sentences: p.sentences ?? [] });
+const fromServer = (p: Page['pairs'][number]): Pair => ({ id: p.id, key: newKey(), keyword: p.keyword, name: p.name, words: p.words, answer: p.answer ?? '', sentences: p.sentences ?? [], entry: p.entry ?? null });
 const escRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** A sentence with the main keyword (and its spellings) in bold blue. */
 function Hl({ text, terms }: { text: string; terms: string[] }) {
@@ -75,18 +76,26 @@ export default function Pairing() {
   };
   const save = async (list: Pair[]) => {
     try {
-      const r = await api<{ pairs: Page['pairs']; coverage: Page['coverage']; changed: boolean }>('/api/admin/pairing/pairs', { merchant, pairs: list.map((x) => ({ keyword: x.keyword, name: nameOf(x), words: x.words, answer: x.answer, sentences: x.sentences })) });
+      const r = await api<{ pairs: Page['pairs']; coverage: Page['coverage']; changed: boolean }>('/api/admin/pairing/pairs', { merchant, pairs: list.map((x) => ({ keyword: x.keyword, name: nameOf(x), words: x.words, answer: x.answer, sentences: x.sentences, entry: x.entry })) });
       setChanged(r.changed);
     } catch (e) { p.toast((e as Error).message); }
   };
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const mine = pairs.filter((x) => x.keyword === sel);
+  const nav = useNavigate();
+  const kbs = p.draft.kb.filter((e) => e.merchant === merchant);
+  const entryOf = (x: Pair) => (x.entry ? kbs.find((e) => e.intent_key === x.entry) ?? null : null);
+  const textOfEntry = (e: (typeof kbs)[number] | null) => { const tr = (e?.translations ?? {}) as Record<string, { answer_text?: string }>; return (tr.en?.answer_text || Object.values(tr).find((v) => v?.answer_text)?.answer_text || '').trim(); };
+  const usable = (e: (typeof kbs)[number] | null) => !!e && e.status === 'live' && !!textOfEntry(e) && !/^\s*TO WRITE:/i.test(textOfEntry(e));
+  /** The pair has an answer the bot can use: the entry is live and has text, or (no entry) the text typed in the pair. */
+  const hasAnswer = (x: Pair) => (x.entry ? usable(entryOf(x)) : !!x.answer.trim());
+  const entryProblem = (x: Pair) => { if (!x.entry) return ''; const e = entryOf(x); return !e ? t('This entry no longer exists, so the bot skips this pair.') : e.status !== 'live' ? t('This entry is off, so the bot skips this pair. Switch it on in the Knowledge base.') : usable(e) ? '' : t('This entry has no answer yet, so the bot skips this pair.'); };
   const row = d?.keywords.find((k) => k.keyword === sel);
   const terms = [sel, ...(row?.spellings ?? [])];
   const paired = new Set(pairs.flatMap((x) => x.sentences)); const free = sents.filter((x) => !paired.has(x.text));
   const addSentences = (key: string, texts: string[]) => edit((l) => l.map((x) => (x.key === key ? { ...x, sentences: [...x.sentences, ...texts.filter((t0, i) => !x.sentences.includes(t0) && texts.indexOf(t0) === i)] } : x)));
-  const newPair = (texts: string | string[]) => edit((l) => [...l, { key: newKey(), keyword: sel, name: '', words: [], answer: '', sentences: ([] as string[]).concat(texts) }]);
+  const newPair = (texts: string | string[]) => edit((l) => [...l, { key: newKey(), keyword: sel, name: '', words: [], answer: '', sentences: ([] as string[]).concat(texts), entry: null }]);
   // Picking many sentences: Ctrl/Cmd-click one, Shift-click a range, Ctrl+A all shown, Esc or a plain click clears. They are dragged together.
   const [picked, setPicked] = useState<string[]>([]); const anchor = useRef(-1);
   const freeTexts = free.map((x) => x.text); const pickedNow = [...new Set(freeTexts.filter((x) => picked.includes(x)))];     // the same words sent twice are one sentence
@@ -225,11 +234,11 @@ export default function Pairing() {
 
             <div className="pcard pmain">
               <div className="phd"><h3>{t('Pairs for “{k}”', { k: sel })}</h3>
-                <span className="sub">{mine.length === 1 ? t('1 pair') : t('{n} pairs', { n: mine.length })} · <b className="okc">{mine.filter((x) => x.answer.trim()).length} {t('with an answer')}</b></span></div>
+                <span className="sub">{mine.length === 1 ? t('1 pair') : t('{n} pairs', { n: mine.length })} · <b className="okc">{mine.filter(hasAnswer).length} {t('with an answer')}</b></span></div>
               {mine.map((x) => (
                 <div className={'pc' + (over === x.key ? ' hot' : '')} key={x.key} onDragOver={(e) => dragOver(e, x.key)} onDragLeave={() => setOver('')} onDrop={(e) => drop(e, x.key)} data-testid="pair">
                   <div className="top">
-                    <span className={'dotp ' + (x.answer.trim() ? 'ok' : 'warn')} title={x.answer.trim() ? t('Has an answer') : t('Needs an answer')} />
+                    <span className={'dotp ' + (hasAnswer(x) ? 'ok' : 'warn')} title={hasAnswer(x) ? t('Has an answer') : t('Needs an answer')} />
                     <span className="tools" style={{ marginLeft: 'auto' }}>
                       <button type="button" className="ico" title={t('Copy')} aria-label={t('Copy pair')} onClick={() => edit((l) => { const i = l.findIndex((y) => y.key === x.key); return [...l.slice(0, i + 1), { ...x, id: undefined, key: newKey(), name: x.name + ' 2' }, ...l.slice(i + 1)]; })}>⧉</button>
                       <button type="button" className="ico" title={t('Delete')} aria-label={t('Delete pair')} onClick={() => edit((l) => l.filter((y) => y.key !== x.key))}>🗑</button></span>
@@ -253,7 +262,17 @@ export default function Pairing() {
                     </div>
                     <div className="arr">➜</div>
                     <div><div className="elabel">{t('Bot answers')}</div>
-                      <textarea className={'ans' + (x.answer ? ' has' : '')} aria-label={t('Answer for {n}', { n: nameOf(x) })} placeholder={t('Write the answer')} value={x.answer} rows={3} onChange={(e) => edit((l) => l.map((y) => (y.key === x.key ? { ...y, answer: e.target.value } : y)))} /></div>
+                      <Select className="entsel" aria-label={t('Answer from the Knowledge base for {n}', { n: nameOf(x) })} searchPlaceholder={t('Search entries…')} value={x.entry ?? ''} onChange={(e) => edit((l) => l.map((y) => (y.key === x.key ? { ...y, entry: e.target.value || null } : y)))}>
+                        <option value="">{t('Write the answer here')}</option>
+                        {kbs.map((e) => <option key={e.id} value={e.intent_key} data-sub={e.status !== 'live' ? t('off') : textOfEntry(e).slice(0, 60)}>{e.intent_key}</option>)}
+                        {x.entry && !entryOf(x) ? <option value={x.entry}>{x.entry}</option> : null}
+                      </Select>
+                      {x.entry
+                        ? <div className="entbox">
+                            {entryOf(x) && textOfEntry(entryOf(x)) ? <div className="entans">{textOfEntry(entryOf(x))}</div> : null}
+                            {entryProblem(x) ? <div className="entwarn" role="status">{entryProblem(x)}</div> : <div className="sub">{t("The bot uses this entry's answer, in the customer's language.")}</div>}
+                            {entryOf(x) ? <button type="button" className="entopen" onClick={() => nav('/admin/kb', { state: { open: x.entry } })}>{t('Open entry')} ↗</button> : null}</div>
+                        : <textarea className={'ans' + (x.answer ? ' has' : '')} aria-label={t('Answer for {n}', { n: nameOf(x) })} placeholder={t('Write the answer')} value={x.answer} rows={3} onChange={(e) => edit((l) => l.map((y) => (y.key === x.key ? { ...y, answer: e.target.value } : y)))} />}</div>
                   </div>
                 </div>
               ))}

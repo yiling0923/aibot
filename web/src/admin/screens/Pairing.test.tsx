@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { I18nProvider } from '../i18n';
 
 const calls: { path: string; body?: unknown }[] = [];
@@ -20,7 +21,11 @@ vi.mock('../../lib/api', () => ({
 }));
 const SENTS = [{ id: 3, text: 'how to deposit 100 sgd?' }, { id: 2, text: 'deposit not in since morning' }, { id: 1, text: 'depo how long' }];
 const toast = vi.fn();
-vi.mock('../store', () => ({ usePanel: () => ({ merchant: 'A', M: { name: 'EU9 SG' }, isAdmin: true, toast }) }));
+const KB = [
+  { id: 1, merchant: 'A', intent_key: 'dep_how', status: 'live', translations: { en: { answer_text: 'Go to Wallet and pick a bank.', question_examples: [] } } },
+  { id: 2, merchant: 'A', intent_key: 'dep_off', status: 'draft', translations: { en: { answer_text: 'Switched off text.', question_examples: [] } } },
+];
+vi.mock('../store', () => ({ usePanel: () => ({ merchant: 'A', M: { name: 'EU9 SG' }, isAdmin: true, toast, draft: { kb: KB } }) }));
 import Pairing from './Pairing';
 
 const PAGE = (over = {}) => ({
@@ -29,7 +34,7 @@ const PAGE = (over = {}) => ({
   words: { deposit: [{ word: 'how', n: 8 }, { word: 'how long', n: 3 }, { word: '[amount]', n: 5 }], withdraw: [] }, pairs: [], coverage: { deposit: { matched: 0, total: 13 } }, ...over,
 });
 const dt = (w: string) => ({ dataTransfer: { getData: () => w, setData: () => undefined, effectAllowed: '' } });
-const view = () => render(<I18nProvider><Pairing /></I18nProvider>);
+const view = () => render(<MemoryRouter><I18nProvider><Pairing /></I18nProvider></MemoryRouter>);
 
 beforeEach(() => { calls.length = 0; page = PAGE(); toast.mockClear(); });
 afterEach(cleanup);
@@ -111,5 +116,18 @@ describe('Keyword pairing page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Turn on answering' }));
     await waitFor(() => expect(calls.some((c) => c.path === '/api/admin/merchants/A/mode' && (c.body as { mode: string }).mode === 'answering')).toBe(true));
     await waitFor(() => expect(screen.queryByText(/The bot is silent for this merchant/)).toBeNull());
+  });
+
+  it('a pair can take its answer from a Knowledge base entry: the entry\'s answer is shown, a switched-off entry gets a warning, and the entry name is saved with the pair', async () => {
+    page = PAGE({ pairs: [{ id: 5, keyword: 'deposit', name: 'Deposit how', words: ['how'], answer: '', sentences: ['how to deposit'], entry: 'dep_how' }, { id: 6, keyword: 'deposit', name: 'Deposit off', words: ['off'], answer: '', sentences: [], entry: 'dep_off' }] });
+    view();
+    expect(await screen.findByText('Go to Wallet and pick a bank.')).toBeTruthy();                       // the entry's answer, read only
+    expect(screen.getByText(/This entry is off, so the bot skips this pair/)).toBeTruthy();
+    expect(screen.queryByLabelText('Answer for Deposit how')).toBeNull();                                // no text box while an entry is chosen
+    expect(screen.getAllByText('Open entry ↗').length).toBe(2);
+    const sel = screen.getByLabelText('Answer from the Knowledge base for Deposit how', { selector: 'select' }) as HTMLSelectElement;
+    fireEvent.change(sel, { target: { value: '' } });                                                      // back to typing the answer here
+    expect(await screen.findByLabelText('Answer for Deposit how')).toBeTruthy();
+    await waitFor(() => expect(calls.some((c) => c.path === '/api/admin/pairing/pairs' && (c.body as { pairs: { entry: string | null }[] }).pairs[0].entry === null)).toBe(true));
   });
 });

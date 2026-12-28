@@ -1,6 +1,7 @@
 import { extractPairs, recordPairs } from '../learning/collect';
 import { saveChoiceHint } from '../learning/choices';
-import { matchLiveAll } from '../feed/store';
+import { matchLiveAll, pairAnswer } from '../feed/store';
+import { detectTextLanguage } from '../engine/detect';
 import { createHash, randomUUID } from 'node:crypto';
 import type { RowDataPacket } from 'mysql2/promise';
 import type { Pool } from '../db/pool';
@@ -140,7 +141,12 @@ export async function ask(deps: AskDeps, merchant: string, body: Record<string, 
       // A complaint, an account question, a secret or a request for a person is never answered by a pair: a person reads it (the same rules as the rest of the bot).
       const st = bot.engine.hasMerchant(merchant) ? null : (await q(pool, `SELECT handoff_complaint, handoff_account, trigger_phrases FROM ${tbl(tenant.db, 'settings')} LIMIT 1`).catch(() => []))[0];
       const person = bot.engine.needsPerson(question, merchant, { complaint: st ? !!(st.handoff_complaint ?? 1) : undefined, account: st ? !!(st.handoff_account ?? 1) : undefined, phrases: st?.trigger_phrases ? String(st.trigger_phrases).split(',').map((x: string) => x.trim()).filter(Boolean) : [] });
-      const found = person ? [] : (await matchLiveAll(pool, tenant.db, question).catch(() => [])).filter((x) => x.answer);
+      const lang0 = detectTextLanguage(question) ?? state.lang ?? 'en';
+      const found: Awaited<ReturnType<typeof matchLiveAll>> = [];
+      if (!person) for (const x of await matchLiveAll(pool, tenant.db, question).catch(() => [])) {
+        const text = await pairAnswer(pool, tenant.db, x, lang0).catch(() => null);      // a pair that points to an entry uses the entry's answer; an entry that is off (or has no answer) means the pair is skipped
+        if (text) found.push({ ...x, answer: text });
+      }
       const pair = found[0];
       if (pair?.answer) {
         const kws = [...new Set(found.flatMap((x) => [x.keyword, ...x.words]))];
