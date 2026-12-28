@@ -1052,3 +1052,12 @@ details.moreopt{background:none;padding:0}
 .bbar .btn.sm,.bbar select.bsel{height:27px;padding:0 9px;font-size:12px;gap:4px;border-radius:7px}
 .bbar select.bsel{padding:0 4px 0 8px;min-width:104px}
 .bbar select.bsel{height:27px!important;min-height:0!important;padding:0 4px 0 8px!important;font-size:12px!important;font-weight:600!important;border-radius:7px!important;border:1px solid #8493aa!important;background-color:var(--surface)!important;min-width:104px!important;width:auto!important}
+/* table: the topic under the name starts at the same vertical line as the name (after the tick box) */
+.kbgrid .gsubl{padding-left:27px}
+/* Knowledge base filter row: every control the same height, darker search border */
+.kbfilt{align-items:center}
+.kbfilt .segs{height:36px;box-sizing:border-box;border-color:#8493aa!important}
+.kbfilt .segs button{height:100%;padding:0 13px;display:inline-flex;align-items:center;gap:5px}
+.kbfilt input[type=search],.kbfilt select,.kbfilt .btn{height:36px!important;min-height:0!important;box-sizing:border-box}
+.kbfilt input[type=search],.kbfilt select{border:1px solid #8493aa!important;border-radius:9px!important;padding:0 12px!important}
+.kbfilt input[type=search]::placeholder{color:#5f6e85}
