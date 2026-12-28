@@ -324,3 +324,12 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;box
 .ov .pane.modal input:not([type=checkbox]):not([type=radio]):focus,.ov .pane.modal select:focus,.ov .pane.modal textarea:focus{border-color:var(--accent,#2563eb)!important;outline:2px solid color-mix(in srgb,var(--accent,#2563eb) 25%,transparent)}
 .ov .pane.modal input::placeholder,.ov .pane.modal textarea::placeholder{color:#5f6e85;opacity:1}
 .ov .pane.modal input[type=date]{color:var(--fg,#16233a)}
+/* pop-up boxes: less padding, and buttons with a clear border */
+.ov .pane.modal.wide{padding:12px 18px 14px}
+.ov .pane.modal.wide>.head{margin-bottom:0}
+.ov .pane.modal .kbsec{margin:8px 0 0}
+.ov .pane.modal .form .fld{padding:5px 0 5px!important}
+.ov .pane.modal .form .full,.ov .pane.modal .form .kbsec.full{padding-top:6px;margin-top:2px}
+.ov .pane.modal textarea{min-height:0}
+.ov .pane.modal .btn:not(.pri):not(.danger){border:1px solid #6f7f98!important;background:#fff}
+.ov .pane.modal .btn:not(.pri):not(.danger):hover{background:#eef3fb;border-color:var(--accent,#2563eb)!important}
