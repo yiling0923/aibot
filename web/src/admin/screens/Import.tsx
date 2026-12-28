@@ -11,6 +11,7 @@ import { LANGS, LN, SAMPLE_CSV, TPL_HEAD, analyzeImport, addOwnTopic, topicNames
 import { Pill } from '../ui';
 import { useT } from '../i18n';
 import { autoOn, sourceLang, targetLangs } from '../autotr';
+import { Select } from '../Select';
 
 type Tr = { question_examples: string[]; answer_text: string };
 
@@ -195,8 +196,8 @@ export default function Import() {
           <div className="tools" style={{ marginTop: 12 }}><button className="btn pri" type="button" disabled={!willImport || !!busy} onClick={() => run(false)}>{T(willImport === 1 ? 'Import 1 entry to draft' : 'Import {n} entries to draft', { n: willImport })}</button><button className="btn" type="button" disabled={!willImport || !!busy} title={T('Imports the entries as live, then opens the Publish window. Entries that still say TO WRITE are ignored by the bot until they are written.')} onClick={() => run(true)}>{T('Import and publish')}</button></div>
           <details className="moreopt"><summary>{T('More options')}</summary>
             <div className="form" style={{ marginTop: 6 }}>
-              <label className="fld"><span>{T('If the entry already exists')}</span><select value={mode} onChange={(e) => setMode(e.target.value)}><option value="update">{T('Update it (languages in the file replace the old ones)')}</option><option value="skip">{T('Skip it')}</option></select></label>
-              <label className="fld"><span>{T('New entries start as')}</span><select value={status} onChange={(e) => setStatus(e.target.value as 'draft' | 'live')}><option value="draft">{T('Draft (bot ignores them until you set them live)')}</option><option value="live">{T('Live')}</option></select></label></div>
+              <label className="fld"><span>{T('If the entry already exists')}</span><Select value={mode} onChange={(e) => setMode(e.target.value)}><option value="update">{T('Update it (languages in the file replace the old ones)')}</option><option value="skip">{T('Skip it')}</option></Select></label>
+              <label className="fld"><span>{T('New entries start as')}</span><Select value={status} onChange={(e) => setStatus(e.target.value as 'draft' | 'live')}><option value="draft">{T('Draft (bot ignores them until you set them live)')}</option><option value="live">{T('Live')}</option></Select></label></div>
             <div className="sub" style={{ marginTop: 6 }}>{T('Blocked entries are left out. Warnings do not stop an import. Updated entries keep their live or draft status.')}</div></details>
         </div></div>
       </div></div>

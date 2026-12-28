@@ -3,6 +3,7 @@ import { api } from '../../lib/api';
 import { usePanel } from '../store';
 import { Pill } from '../ui';
 import { useT } from '../i18n';
+import { Select } from '../Select';
 
 const TINTS: [string, string][] = [['#e3f1f3', '#0f6f78'], ['#efe9fb', '#6d3fc0'], ['#fdecdc', '#b45309'], ['#e2f3ea', '#177a4b'], ['#e8f1fb', '#2563a8'], ['#fbe6ee', '#be185d']];
 /** A round badge with the first letters of a merchant's name, in a soft colour that stays the same for the same merchant. */
@@ -145,7 +146,7 @@ function Prices({ prices, onChanged }: { prices: Price[]; onChanged: () => Promi
           })}
         </tbody></table></div>
       <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-        <label className="fld"><span>{T('Provider')}</span><select value={add.provider} onChange={(e) => setAdd({ ...add, provider: e.target.value })}><option value="anthropic">Claude</option><option value="openai">ChatGPT</option></select></label>
+        <label className="fld"><span>{T('Provider')}</span><Select value={add.provider} onChange={(e) => setAdd({ ...add, provider: e.target.value })}><option value="anthropic">Claude</option><option value="openai">ChatGPT</option></Select></label>
         <label className="fld"><span>{T('Model name')}</span><input placeholder={T('e.g. claude-haiku-5-5')} value={add.model} onChange={(e) => setAdd({ ...add, model: e.target.value.trim() })} /></label>
         <label className="fld"><span>{T('Read, per 1M')}</span><input type="number" min="0" step="0.01" value={add.inp} style={{ width: 100 }} onChange={(e) => setAdd({ ...add, inp: e.target.value })} /></label>
         <label className="fld"><span>{T('Written, per 1M')}</span><input type="number" min="0" step="0.01" value={add.out} style={{ width: 100 }} onChange={(e) => setAdd({ ...add, out: e.target.value })} /></label>

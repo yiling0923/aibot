@@ -5,6 +5,7 @@ import { suggestTopic, topicList, topicWordMap } from '../model';
 import { Modal } from '../ui';
 import { useAssign } from './assign';
 import { useT } from '../i18n';
+import { Select } from '../Select';
 
 type Row = { w: string; n: number; topic: string; hits: number; of: number };
 
@@ -38,8 +39,8 @@ export default function SuggestTopics({ words, onClose }: { words: { w: string; 
           <input type="checkbox" aria-label={t('Select {w}', { w: r.w })} checked={on.has(r.w)} disabled={!pick[r.w]} onChange={(e) => setOn((s) => { const n = new Set(s); if (e.target.checked) n.add(r.w); else n.delete(r.w); return n; })} />
           <div><b>{r.w}</b> <span className="sub">{r.n} {t(r.n === 1 ? 'time' : 'times')}</span>
             <div className="sub">{r.topic ? t('Seen with “{k}” in {a} of {b} chats', { k: r.topic, a: r.hits, b: r.of }) : t('No clear topic in its chats')}</div></div>
-          <select aria-label={t('Topic for {w}', { w: r.w })} value={pick[r.w] ?? ''} onChange={(e) => { setPick((s) => ({ ...s, [r.w]: e.target.value })); setOn((s) => { const n = new Set(s); if (e.target.value) n.add(r.w); else n.delete(r.w); return n; }); }}>
-            <option value="">{t('No topic')}</option>{topics.map((x) => <option key={x} value={x}>{x}</option>)}</select></div>)}</div>}
+          <Select aria-label={t('Topic for {w}', { w: r.w })} value={pick[r.w] ?? ''} onChange={(e) => { setPick((s) => ({ ...s, [r.w]: e.target.value })); setOn((s) => { const n = new Set(s); if (e.target.value) n.add(r.w); else n.delete(r.w); return n; }); }}>
+            <option value="">{t('No topic')}</option>{topics.map((x) => <option key={x} value={x}>{x}</option>)}</Select></div>)}</div>}
       <div className="tools" style={{ marginTop: 14, justifyContent: 'flex-end' }}><button className="btn" type="button" onClick={onClose}>{t('Close')}</button>
         <button className="btn pri" type="button" disabled={!chosen.length} onClick={add}>{t(chosen.length === 1 ? 'Add 1 keyword to its topic' : 'Add {n} keywords to their topics', { n: chosen.length })}</button></div>
     </Modal>

@@ -4,6 +4,7 @@ import { api } from '../../lib/api';
 import { usePanel } from '../store';
 import { LANGS, LANG_NAMES, LN, clone } from '../model';
 import { useT } from '../i18n';
+import { Select } from '../Select';
 
 const TN: Record<string, string> = { deposit_status: 'Deposit status', withdraw_status: 'Withdrawal status', balance: 'Balance', transactions: 'Recent transactions', points: 'Points and level' };
 const FN: Record<string, string> = { deposit_status: 'get_recent_deposits', withdraw_status: 'get_recent_withdrawals', balance: 'get_balance', transactions: 'get_recent_transactions', points: 'get_points' };
@@ -180,11 +181,11 @@ export function AuditLog({ merchant, merchantName, startAll }: { merchant: strin
       <div className="sch"><span className="sic" aria-hidden="true">🕘</span><div className="scb"><h3>{T('Audit log')}</h3><div className="sub">{T('Who did what, from which address, and whether it worked. Only an admin can see this. Kept for {n} days.', { n: d?.keepDays ?? 90 })}</div></div>
         <a className="btn sm" href={'/api/admin/audit.csv?' + qs()} download>{T('Download CSV')}</a></div>
       <div className="afilters">
-        <select aria-label={T('Show')} value={f.scope} onChange={(e) => set({ scope: e.target.value })}><option value="this">{merchantName}</option><option value="all">{T('All merchants')}</option></select>
-        <select aria-label={T('Person')} value={f.who} onChange={(e) => set({ who: e.target.value })}><option value="">{T('Everyone')}</option>{(d?.people ?? []).map((x) => <option key={x} value={x}>{x}</option>)}</select>
-        <select aria-label={T('Action')} value={f.action} onChange={(e) => set({ action: e.target.value })}><option value="">{T('Any action')}</option>{(d?.actions ?? []).map((x) => <option key={x} value={x}>{x}</option>)}</select>
-        <select aria-label={T('Result')} value={f.result} onChange={(e) => set({ result: e.target.value })}><option value="">{T('Any result')}</option><option value="ok">{T('Success')}</option><option value="fail">{T('Failed')}</option></select>
-        <select aria-label={T('Period')} value={f.days} onChange={(e) => set({ days: e.target.value })}><option value="">{T('Last 90 days')}</option><option value="1">{T('Last 24 hours')}</option><option value="7">{T('Last 7 days')}</option><option value="30">{T('Last 30 days')}</option></select>
+        <Select aria-label={T('Show')} value={f.scope} onChange={(e) => set({ scope: e.target.value })}><option value="this">{merchantName}</option><option value="all">{T('All merchants')}</option></Select>
+        <Select aria-label={T('Person')} value={f.who} onChange={(e) => set({ who: e.target.value })}><option value="">{T('Everyone')}</option>{(d?.people ?? []).map((x) => <option key={x} value={x}>{x}</option>)}</Select>
+        <Select aria-label={T('Action')} value={f.action} onChange={(e) => set({ action: e.target.value })}><option value="">{T('Any action')}</option>{(d?.actions ?? []).map((x) => <option key={x} value={x}>{x}</option>)}</Select>
+        <Select aria-label={T('Result')} value={f.result} onChange={(e) => set({ result: e.target.value })}><option value="">{T('Any result')}</option><option value="ok">{T('Success')}</option><option value="fail">{T('Failed')}</option></Select>
+        <Select aria-label={T('Period')} value={f.days} onChange={(e) => set({ days: e.target.value })}><option value="">{T('Last 90 days')}</option><option value="1">{T('Last 24 hours')}</option><option value="7">{T('Last 7 days')}</option><option value="30">{T('Last 30 days')}</option></Select>
         <input type="search" aria-label={T('Search')} placeholder={T('Search')} value={f.q} onChange={(e) => set({ q: e.target.value })} />
       </div>
       {err ? <div className="sfull sub">{err}</div> : !d ? <div className="sfull sub">{T('Loading…')}</div> : (

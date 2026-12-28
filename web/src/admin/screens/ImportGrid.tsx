@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ClipboardEvent } from 'react';
 import { LANGS, LN, parseTable } from '../model';
 import { rowsToCsv } from '../xlsx';
 import { useT } from '../i18n';
+import { Select } from '../Select';
 
 export interface GridRow { key: string; topic: string; lang: string; q: string; a: string }
 const COLS = ['Entry name', 'Topic', 'Language', 'Questions (put | between)', 'Answer'] as const;
@@ -70,7 +71,7 @@ export default function ImportGrid({ start, onCsv, defaultLang = 'en', langs }: 
           <tr key={y}><td className="rn">{y + 1}</td>
             <td><input className="gcell" aria-label={T('Entry name, row {n}', { n: y + 1 })} value={r.key} placeholder={y === 0 ? 'deposit_time' : ''} onChange={(e) => set(y, 'key', e.target.value)} onPaste={(e) => paste(e, y, 0)} /></td>
             <td><input className="gcell" aria-label={T('Topic, row {n}', { n: y + 1 })} value={r.topic} placeholder={y === 0 ? 'deposit' : ''} onChange={(e) => set(y, 'topic', e.target.value)} onPaste={(e) => paste(e, y, 1)} /></td>
-            <td><select className="gcell lang" aria-label={T('Language, row {n}', { n: y + 1 })} value={r.lang} onChange={(e) => set(y, 'lang', e.target.value)}>{(langs ? [...new Set([...langs, r.lang])] : [...LANGS]).map((l) => <option key={l} value={l}>{T(LANG_NAME[l] ?? LN[l])}</option>)}</select></td>
+            <td><Select className="gcell lang" aria-label={T('Language, row {n}', { n: y + 1 })} value={r.lang} onChange={(e) => set(y, 'lang', e.target.value)}>{(langs ? [...new Set([...langs, r.lang])] : [...LANGS]).map((l) => <option key={l} value={l}>{T(LANG_NAME[l] ?? LN[l])}</option>)}</Select></td>
             <td><textarea className="gcell" rows={1} aria-label={T('Questions, row {n}', { n: y + 1 })} value={r.q} placeholder={y === 0 ? 'how long does deposit take | depo not in yet' : ''} onChange={(e) => set(y, 'q', e.target.value)} onPaste={(e) => paste(e, y, 3)} /></td>
             <td><textarea className="gcell" rows={1} aria-label={T('Answer, row {n}', { n: y + 1 })} value={r.a} placeholder={y === 0 ? 'Deposits are credited within 5 minutes.' : ''} onChange={(e) => set(y, 'a', e.target.value)} onPaste={(e) => paste(e, y, 4)} /></td>
             <td className="del"><button className="btn sm ghost" type="button" aria-label={T('Clear row {n}', { n: y + 1 })} title={T('Clear this row')} onClick={() => commit(rows.length > 1 ? rows.filter((_, j) => j !== y) : [blank(defaultLang)])}>×</button></td></tr>

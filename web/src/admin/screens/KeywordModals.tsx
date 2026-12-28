@@ -4,6 +4,7 @@ import { usePanel } from '../store';
 import { LANGS, LN, addOwnTopic, pushUnique, slug, topicNames, unassign, guessLang } from '../model';
 import { Modal, Pill } from '../ui';
 import { useT, tStatus } from '../i18n';
+import { Select } from '../Select';
 
 export const RANK_TYPES: Record<string, [string, string]> = { filler: ['Filler', 'info'], slang: ['Abbreviation', 'info'], topic: ['Topic', 'ok'], question: ['Question word', 'ok'], rude: ['Rude word', 'bad'], greeting: ['Greeting', 'info'], negation: ['Negation', ''], other: ['Not classified', ''] };
 const SAMPLES: Record<string, string[]> = { lh: ['tolong lah', 'cepat lah', 'boleh lah bos', 'lh lh lh'], tolonglh: ['tolonglh', 'tolonglh dh lama', 'tolonglh bantu saya'], nk: ['nk wd', 'nk tanya sikit', 'nk depo mcm mana'], dh: ['dh 2 jam', 'dh bayar tak masuk', 'dh try banyak kali'], sial: ['sial tak masuk lagi', 'sial la apa ni', 'sial duit hilang'], duit: ['duit tak masuk', 'duit saya mana', 'nk tarik duit'], xde: ['xde response', 'xde duit masuk', 'xde id'], babi: ['babi punya sistem', 'babi lah lambat'], bodoh: ['bodoh sistem ni', 'bodoh betul'], buka: ['x boleh buka akaun', 'cs buka pukul berapa', 'buka game x boleh'] };
@@ -50,11 +51,11 @@ export function SetKeywordModal({ word, preset, onClose }: { word: string; prese
     <Modal small label={T('Set keyword')} onClose={onClose}>
       <h2>{T('What is “{w}”?', { w: word })}</h2><div className="sub">{T('Now:')} {tStatus(T, st.t)}{row?.h ? ' · ' + row.h : ''}</div>
       <div className="form">
-        <label className="fld full"><span>{T('It is a')}</span><select value={t} onChange={(e) => setTy(e.target.value)}>
-          {Object.entries(SW_OPTS).filter(([k]) => p.adv || k !== 'aspect').map(([k, o]) => <option key={k} value={k} disabled={lock && k !== 'alias' && k !== 'none'}>{T(o[0])}</option>)}</select></label>
+        <label className="fld full"><span>{T('It is a')}</span><Select value={t} onChange={(e) => setTy(e.target.value)}>
+          {Object.entries(SW_OPTS).filter(([k]) => p.adv || k !== 'aspect').map(([k, o]) => <option key={k} value={k} disabled={lock && k !== 'alias' && k !== 'none'}>{T(o[0])}</option>)}</Select></label>
         {t === 'newtopic' && <label className="fld"><span>{T('Topic name (one word, lowercase)')}</span><input type="text" placeholder={T('e.g. refund')} value={name} onChange={(e) => setName(e.target.value)} /></label>}
-        {opts && <label className="fld"><span>{T(opts[1])}</span><select value={vv} onChange={(e) => setV(e.target.value)}>{opts[0].map((x) => <option key={x}>{x}</option>)}</select></label>}
-        <label className="fld"><span>{T('Language')}</span><select value={l} onChange={(e) => setL(e.target.value)}>{LANGS.map((x) => <option key={x} value={x}>{LN[x]}</option>)}</select></label></div>
+        {opts && <label className="fld"><span>{T(opts[1])}</span><Select value={vv} onChange={(e) => setV(e.target.value)}>{opts[0].map((x) => <option key={x}>{x}</option>)}</Select></label>}
+        <label className="fld"><span>{T('Language')}</span><Select value={l} onChange={(e) => setL(e.target.value)}>{LANGS.map((x) => <option key={x} value={x}>{LN[x]}</option>)}</Select></label></div>
       <div className="note">{T(SW_OPTS[t][1])}</div>{lock && <div className="lock">{T('Staff can only add short forms for their own merchant.')}</div>}
       <div className="head"><button className="btn" type="button" onClick={onClose}>{T('Cancel')}</button><button className="btn pri" type="button" onClick={apply}>{T('Add to draft')}</button></div>
     </Modal>

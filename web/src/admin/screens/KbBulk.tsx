@@ -4,6 +4,7 @@ import { LN, type Entry } from '../model';
 import { useT } from '../i18n';
 import { Modal } from '../ui';
 import { sourceLang, targetLangs } from '../autotr';
+import { Select } from '../Select';
 
 type Tr = { question_examples: string[]; answer_text: string; ai?: boolean };
 const trOf = (e: Entry, l: string): Tr => (e.translations as Record<string, Tr>)[l] || { question_examples: [], answer_text: '' };
@@ -62,9 +63,9 @@ export function BulkButtons({ n, topics, canTranslate, onLive, onDraft, onTopic,
       <b className="bn">{n} {t('selected')}</b>
       <button className="btn sm" type="button" onClick={onLive}><span aria-hidden="true">● </span>{t('Set live')}</button>
       <button className="btn sm" type="button" onClick={onDraft}><span aria-hidden="true">○ </span>{t('Set draft')}</button>
-      <select className="btn sm bsel" aria-label={t('Change topic')} value="" onChange={(e) => { if (e.target.value) onTopic(e.target.value); }}>
+      <Select className="btn sm bsel" aria-label={t('Change topic')} value="" onChange={(e) => { if (e.target.value) onTopic(e.target.value); }}>
         <option value="">{t('Change topic')}</option>{topics.map((x) => <option key={x} value={x}>{x}</option>)}
-      </select>
+      </Select>
       <button className="btn sm" type="button" disabled={!canTranslate} title={t(canTranslate ? 'Fill the empty languages of the ticked entries with the AI' : 'The AI is off. Add the Anthropic key to .env.')} onClick={onTranslate}>{t('Translate empty')}</button>
       <button className="btn sm" type="button" onClick={onReplace}><span aria-hidden="true">⇄ </span>{t('Find & replace…')}</button>
       <button className="btn sm" type="button" onClick={onExport}>{t('Export CSV')}</button>
@@ -144,7 +145,7 @@ export function BulkModal({ list, scope, start, topics, onClose }: { list: Entry
 
         {tab === 'field' && <div>
           <div className="bmr"><b>{t('Status')}</b><div className="segs" role="group" aria-label={t('Status')}>{([['keep', 'Keep'], ['live', 'Live'], ['draft', 'Draft']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k)}>{t(l)}</button>)}</div></div>
-          <div className="bmr"><b>{t('Topic')}</b><div className="bmf"><select aria-label={t('Topic')} value={topic} onChange={(e) => setTopic(e.target.value)}><option value="">{t('Keep as it is')}</option>{topics.map((x) => <option key={x} value={x}>{x}</option>)}</select><input type="text" aria-label={t('or a new topic')} placeholder={t('or a new topic')} value={newTopic} onChange={(e) => setNewTopic(e.target.value)} /></div></div>
+          <div className="bmr"><b>{t('Topic')}</b><div className="bmf"><Select aria-label={t('Topic')} value={topic} onChange={(e) => setTopic(e.target.value)}><option value="">{t('Keep as it is')}</option>{topics.map((x) => <option key={x} value={x}>{x}</option>)}</Select><input type="text" aria-label={t('or a new topic')} placeholder={t('or a new topic')} value={newTopic} onChange={(e) => setNewTopic(e.target.value)} /></div></div>
           <div className="bmx"><button className="btn" type="button" onClick={onClose}>{t('Cancel')}</button><button className="btn pri" type="button" disabled={status === 'keep' && !chosenTopic} onClick={applyField}>{t('Apply to {n} entries', { n })}</button></div>
         </div>}
 

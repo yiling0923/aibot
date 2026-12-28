@@ -172,7 +172,8 @@ describe('Control panel', () => {
     expect((screen.getByLabelText('Timezone') as HTMLInputElement).value).toBe('Asia/Kuala_Lumpur · UTC+8');
     await userEvent.selectOptions(screen.getByLabelText('Country'), 'VN');                                  // Vietnam: the main language becomes Vietnamese, with English
     expect((screen.getByLabelText(/^Source language/) as HTMLSelectElement).value).toBe('vi');
-    expect(screen.getByRole('button', { name: /Vietnamese/ }).getAttribute('aria-pressed')).toBe('true'); expect(screen.getByRole('button', { name: /Chinese/ }).getAttribute('aria-pressed')).toBe('false');
+    const tile = (re: RegExp) => screen.getAllByRole('button', { name: re }).find((b) => b.hasAttribute('aria-pressed'))!;      // the language tiles (the source-language dropdown also shows a name)
+    expect(tile(/Vietnamese/).getAttribute('aria-pressed')).toBe('true'); expect(tile(/Chinese/).getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByRole('switch', { name: 'Translate automatically' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Save languages' })).toBeTruthy();
     cleanup(); withKb = true; open('staff', '/admin/kb');                                                    // staff: read only, but Translate all works

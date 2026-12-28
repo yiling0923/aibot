@@ -11,6 +11,7 @@ import { autoOn, needsTranslation, sourceLang, targetLangs, translateEntry } fro
 import { ASPECT_LABEL, LANG_NAMES, LANGS, LN, addOwnTopic, clone, entryProblems, langState, slug, topicList, topicNames, type Entry } from '../model';
 import { IconBtn, Modal, Pill } from '../ui';
 import { useT } from '../i18n';
+import { Select } from '../Select';
 
 type Tr = { question_examples: string[]; answer_text: string; ai?: boolean };
 type Ed = Entry & { useAspect: boolean; tab: string; sug: Record<string, string[]>; newTopic: string; newTopicW: string; newEx: string };
@@ -113,7 +114,7 @@ export default function Kb() {
         {tab === 'entries' && <div className="filt-row kbfilt" style={{ marginTop: 12 }}>
           <div className="segs" role="group" aria-label="Show">{([['all', t('All'), all.length], ['live', t('Live'), live], ['draft', t('Draft'), drafts], ['needs', t('Needs work'), needs]] as const).map(([k, l, n]) => <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k)}>{l} <span className="n">{n}</span></button>)}</div>
           <input type="search" placeholder={t('Search entries or answers')} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" style={{ minWidth: 220 }} />
-          <select aria-label="Topic" value={topicF} onChange={(e) => setTopicF(e.target.value)}><option value="all">{t('All topics')}</option>{topicsIn.map((x) => <option key={x} value={x}>{x}</option>)}</select>
+          <Select aria-label="Topic" value={topicF} onChange={(e) => setTopicF(e.target.value)}><option value="all">{t('All topics')}</option>{topicsIn.map((x) => <option key={x} value={x}>{x}</option>)}</Select>
           <span className="sub">{list.length} {t('shown')}</span>
           {readyDrafts.length > 0 && <button className="btn sm pri" type="button" title={t('Drafts that have an answer and at least 3 example questions. Entries that still say TO WRITE are left as drafts.')} onClick={() => setStatusOf(new Set(readyDrafts.map((e) => e.id)), 'live')}>{t(readyDrafts.length === 1 ? 'Set 1 ready draft live' : 'Set {n} ready drafts live', { n: readyDrafts.length })}</button>}</div>}</div>
       {tab === 'entries' && view === 'list' && picked.length > 0 && <div className="bulkbar">{bar}</div>}
@@ -217,18 +218,18 @@ function Editor({ ed, setEd, onClose }: { ed: Ed; setEd: (e: Ed) => void; onClos
       <div className="kbsec"><b>1</b> {t('About this entry')}</div>
       <div className="form">
         <label className="fld"><span>{t('Entry name')}</span><input type="text" value={ed.intent_key} onChange={(e) => set({ intent_key: e.target.value })} placeholder={t('e.g. daily_withdraw_limit')} /></label>
-        <label className="fld"><span>{t('Status')}</span><select value={ed.status} onChange={(e) => set({ status: e.target.value as Entry['status'] })}><option value="live">{t('Live')}</option><option value="draft">{t('Draft (bot ignores it)')}</option></select></label>
-        <label className="fld"><span>{t('Type')}</span><select value={ed.entry_type || 'answer'} onChange={(e) => set({ entry_type: e.target.value as Entry['entry_type'] })}><option value="answer">{t('Answer')}</option><option value="needs_staff">{t('Needs staff')}</option><option value="promotion">{t('Promotion')}</option></select></label>
+        <label className="fld"><span>{t('Status')}</span><Select value={ed.status} onChange={(e) => set({ status: e.target.value as Entry['status'] })}><option value="live">{t('Live')}</option><option value="draft">{t('Draft (bot ignores it)')}</option></Select></label>
+        <label className="fld"><span>{t('Type')}</span><Select value={ed.entry_type || 'answer'} onChange={(e) => set({ entry_type: e.target.value as Entry['entry_type'] })}><option value="answer">{t('Answer')}</option><option value="needs_staff">{t('Needs staff')}</option><option value="promotion">{t('Promotion')}</option></Select></label>
         <label className="fld"><span>{t('End date (optional)')}</span><input type="date" value={ed.ends_on || ''} onChange={(e) => set({ ends_on: e.target.value || null })} /></label>
         <div className="sub full" style={{ marginTop: -4 }}>{t(TYPE_NOTE[ed.entry_type || 'answer'])}{ed.ends_on ? ' ' + t('The entry is used until the end of {d}, then it hides itself.', { d: ed.ends_on }) : ''}</div>
         <div className="kbsec full"><b>2</b> {t('When the bot uses it')}</div>
-        <label className="fld"><span>{t('Topic (required)')}</span><select value={ed.topic} onChange={(e) => set({ topic: e.target.value })}><option value="">{t('Choose a topic word…')}</option>{topicList(p.draft, p.merchant).map((x) => <option key={x}>{x}</option>)}<option value="__new">{t('+ New topic…')}</option></select></label>
+        <label className="fld"><span>{t('Topic (required)')}</span><Select value={ed.topic} onChange={(e) => set({ topic: e.target.value })}><option value="">{t('Choose a topic word…')}</option>{topicList(p.draft, p.merchant).map((x) => <option key={x}>{x}</option>)}<option value="__new">{t('+ New topic…')}</option></Select></label>
         {ed.topic === '__new' && <>
           <label className="fld"><span>{t('Name of the new topic')}</span><input type="text" placeholder={t('e.g. refund')} value={ed.newTopic} onChange={(e) => set({ newTopic: e.target.value })} /></label>
           <label className="fld full"><span>{t('Keywords for it (comma separated, any language, optional)')}</span><input type="text" placeholder="e.g. refunds, bayaran balik, 退款" value={ed.newTopicW} onChange={(e) => set({ newTopicW: e.target.value })} /></label></>}
         <label className="tog full" style={{ alignItems: 'flex-start' }}><input type="checkbox" checked={ed.useAspect} onChange={(e) => set({ useAspect: e.target.checked })} style={{ marginTop: 3 }} /><span><b>{t('Add a question type')}</b><br /><span className="sub">{t('Tick this if the topic has more than one entry (deposit: how to, how long, limit).')}</span></span></label>
         {ed.useAspect && <>
-          <label className="fld"><span>{t('Question type')}</span><select value={ed.aspect || ''} onChange={(e) => set({ aspect: e.target.value || null })}><option value="">{t('Choose a question type…')}</option>{Object.keys(p.draft.aspects).filter((x) => !['problem', 'help'].includes(x)).map((x) => <option key={x} value={x}>{ASPECT_LABEL[x] ? t(ASPECT_LABEL[x]) : x}</option>)}</select></label>
+          <label className="fld"><span>{t('Question type')}</span><Select value={ed.aspect || ''} onChange={(e) => set({ aspect: e.target.value || null })}><option value="">{t('Choose a question type…')}</option>{Object.keys(p.draft.aspects).filter((x) => !['problem', 'help'].includes(x)).map((x) => <option key={x} value={x}>{ASPECT_LABEL[x] ? t(ASPECT_LABEL[x]) : x}</option>)}</Select></label>
           {p.adv && <label className="tog full"><input type="checkbox" checked={ed.topic_optional} onChange={(e) => set({ topic_optional: e.target.checked })} /> {t('The question type alone is enough (no topic word needed), for example opening hours')}</label>}</>}
       </div>
       {isNew ? <>
@@ -249,7 +250,7 @@ function Editor({ ed, setEd, onClose }: { ed: Ed; setEd: (e: Ed) => void; onClos
       {(ed.steps ?? []).map((st, i) => (
         <div className="stepbox" key={i} aria-label={t('Question {n}', { n: i + 1 })}>
           <div className="head"><b>{t('Question {n}', { n: i + 1 })}</b><span className="tools">
-            <label className="fld" style={{ margin: 0 }}><select aria-label={t('Question {n} asks for', { n: i + 1 })} value={st.kind} onChange={(e) => set({ steps: (ed.steps ?? []).map((x, j) => (j === i ? { ...x, kind: e.target.value as typeof st.kind } : x)) })}>{STEP_KINDS.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select></label>
+            <label className="fld" style={{ margin: 0 }}><Select aria-label={t('Question {n} asks for', { n: i + 1 })} value={st.kind} onChange={(e) => set({ steps: (ed.steps ?? []).map((x, j) => (j === i ? { ...x, kind: e.target.value as typeof st.kind } : x)) })}>{STEP_KINDS.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</Select></label>
             <button className="btn sm" type="button" aria-label={t('Remove question {n}', { n: i + 1 })} onClick={() => set({ steps: (ed.steps ?? []).filter((_, j) => j !== i) })}>{t('Remove')}</button></span></div>
           <div className="form">{(['en', ...[src, ...targetLangs(p.M)].filter((l) => l !== 'en')] as (keyof NonNullable<Entry['steps']>[number]['ask'])[]).map((l) => <label className="fld" key={l}><span>{LN[l]} {t(l === 'en' ? '(required)' : '(optional)')}</span><input type="text" lang={l} aria-label={t('Question {n} in {l}', { n: i + 1, l: LN[l] })} value={st.ask?.[l] ?? ''} placeholder={l === 'en' ? t(st.kind === 'receipt' ? 'e.g. Please send a picture of your receipt.' : st.kind === 'amount' ? 'e.g. How much did you deposit?' : 'Write the question') : ''} onChange={(e) => set({ steps: (ed.steps ?? []).map((x, j) => (j === i ? { ...x, ask: { ...x.ask, [l]: e.target.value } } : x)) })} /></label>)}</div>
         </div>))}

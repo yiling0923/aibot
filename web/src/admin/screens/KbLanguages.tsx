@@ -5,6 +5,7 @@ import { LANG_NAMES } from '../model';
 import { COUNTRIES, countryOf, guessCountry } from '../countries';
 import { useTranslateJobs } from './TranslateAll';
 import { useT } from '../i18n';
+import { Select } from '../Select';
 
 interface Basics { currency: string; defaultLanguage: string; languages: string[]; country: string | null; autoTranslate: boolean }
 
@@ -50,9 +51,9 @@ export default function KbLanguages({ onTranslateAll }: { onTranslateAll: () => 
       <section className="klsec" aria-label={t('Where the merchant is')}>
         <div className="klt"><span className="kln">1</span>{t('Where the merchant is')}</div>
         <div className="klrow">
-          <label className="fld"><span>{t('Country')}</span><select value={f.country ?? ''} disabled={lock} onChange={(e) => setCountry(e.target.value || null)}><option value="">{t('Not chosen')}</option>{COUNTRIES.map((c) => <option key={c.code} value={c.code}>{cName(c)}</option>)}</select></label>
+          <label className="fld"><span>{t('Country')}</span><Select value={f.country ?? ''} disabled={lock} onChange={(e) => setCountry(e.target.value || null)}><option value="">{t('Not chosen')}</option>{COUNTRIES.map((c) => <option key={c.code} value={c.code}>{cName(c)}</option>)}</Select></label>
           <label className="fld"><span>{t('Timezone')}</span><input readOnly value={cty ? `${cty.tz} · ${cty.utc}` : '—'} aria-label={t('Timezone')} /></label>
-          <label className="fld"><span>{t('Source language (your staff type in)')}</span><select value={f.defaultLanguage} disabled={lock} onChange={(e) => setSource(e.target.value)}>{LANG_NAMES.map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select></label></div>
+          <label className="fld"><span>{t('Source language (your staff type in)')}</span><Select value={f.defaultLanguage} disabled={lock} onChange={(e) => setSource(e.target.value)}>{LANG_NAMES.map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</Select></label></div>
         {guess && !lock && <div className="klhint">{t('Suggested from the money sign ({c}): {n}.', { c: f.currency, n: cName(guess) })} <button className="btn sm" type="button" onClick={() => set({ country: guess.code })}>{t('Use {n}', { n: cName(guess) })}</button></div>}
       </section>
 

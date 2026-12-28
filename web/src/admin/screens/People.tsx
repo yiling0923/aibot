@@ -6,6 +6,7 @@ import { IconBtn, Modal } from '../ui';
 import { useT } from '../i18n';
 import { COUNTRIES, countryOf } from '../countries';
 import { LANG_NAMES } from '../model';
+import { Select } from '../Select';
 
 interface PeopleData { merchants: { code: string; name: string; tone: string; entries: number; status?: string; chatsToday?: number; country?: string | null; languages?: string[]; logins: string[]; link?: { hasKey: boolean; lastUsedAt: string | null } }[]; users: { username: string; role: string; merchant: string | null }[] }
 /** "2h ago", "3d ago": how long since a time. */
@@ -104,9 +105,9 @@ function MerchantDialog({ onClose, onDone }: { onClose: () => void; onDone: () =
       <div className="form">
         <label className="fld"><span>{T('Name')}</span><input placeholder={T('e.g. W88')} autoFocus value={f.name} onChange={on('name')} /></label>
         <label className="fld"><span>{T('Code (letters and digits, optional)')}</span><input placeholder={T('made from the name')} value={f.code} onChange={on('code')} /></label>
-        <label className="fld"><span>{T('Country')}</span><select value={f.country} onChange={(e) => pickCountry(e.target.value)}><option value="">{T('Not chosen')}</option>{COUNTRIES.map((c) => <option key={c.code} value={c.code}>{panelLang === 'zh' ? c.zh : c.name}</option>)}</select></label>
-        <label className="fld"><span>{T('Main language')}</span><select value={f.lang} onChange={(e) => pickMain(e.target.value)}><option value="en">English</option><option value="ms">Bahasa Melayu</option><option value="zh">中文</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="tl">Filipino</option></select></label>
-        <label className="fld"><span>{T('Tone')}</span><select value={f.tone} onChange={on('tone')}><option value="friendly">{T('Friendly')}</option><option value="formal">{T('Formal')}</option></select></label>
+        <label className="fld"><span>{T('Country')}</span><Select value={f.country} onChange={(e) => pickCountry(e.target.value)}><option value="">{T('Not chosen')}</option>{COUNTRIES.map((c) => <option key={c.code} value={c.code}>{panelLang === 'zh' ? c.zh : c.name}</option>)}</Select></label>
+        <label className="fld"><span>{T('Main language')}</span><Select value={f.lang} onChange={(e) => pickMain(e.target.value)}><option value="en">English</option><option value="ms">Bahasa Melayu</option><option value="zh">中文</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="tl">Filipino</option></Select></label>
+        <label className="fld"><span>{T('Tone')}</span><Select value={f.tone} onChange={on('tone')}><option value="friendly">{T('Friendly')}</option><option value="formal">{T('Formal')}</option></Select></label>
         <label className="fld"><span>{T('LiveChat group (optional)')}</span><input type="number" value={f.lg} onChange={on('lg')} /></label>
         <label className="fld"><span>{T('First staff login (optional)')}</span><input autoComplete="off" placeholder={T('username')} value={f.user} onChange={on('user')} /></label>
         <div className="fld full"><span>{T('Languages the merchant uses')}</span><div className="segs pills" role="group" aria-label={T('Languages')}>{LANG_NAMES.map(([k, n]) => <button key={k} type="button" aria-pressed={f.langs.includes(k)} disabled={k === f.lang} title={k === f.lang ? T('The main language stays on') : ''} onClick={() => toggleLang(k)}>{T(n)}</button>)}</div></div>
@@ -126,8 +127,8 @@ function UserDialog({ merchants, onClose, onDone }: { merchants: PeopleData['mer
       <div className="form">
         <label className="fld"><span>{T('Username')}</span><input autoComplete="off" autoFocus value={f.name} onChange={on('name')} /></label>
         <label className="fld"><span>{T('Password')}</span><input type="password" autoComplete="new-password" placeholder={T('at least 6 characters')} value={f.pass} onChange={on('pass')} /></label>
-        <label className="fld"><span>{T('Role')}</span><select value={f.role} onChange={on('role')}><option value="staff">{T('Staff: one merchant')}</option><option value="admin">{T('Admin: all merchants')}</option></select></label>
-        {f.role !== 'admin' && <label className="fld"><span>{T('Merchant')}</span><select value={f.merchant} onChange={on('merchant')}>{merchants.map((m) => <option key={m.code} value={m.code}>{m.name} ({m.code})</option>)}</select></label>}</div>
+        <label className="fld"><span>{T('Role')}</span><Select value={f.role} onChange={on('role')}><option value="staff">{T('Staff: one merchant')}</option><option value="admin">{T('Admin: all merchants')}</option></Select></label>
+        {f.role !== 'admin' && <label className="fld"><span>{T('Merchant')}</span><Select value={f.merchant} onChange={on('merchant')}>{merchants.map((m) => <option key={m.code} value={m.code}>{m.name} ({m.code})</option>)}</Select></label>}</div>
     </FormDialog>
   );
 }

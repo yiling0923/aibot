@@ -3,6 +3,7 @@ import { api } from '../../lib/api';
 import { usePanel } from '../store';
 import { useT } from '../i18n';
 import '../../styles/pairing.css';
+import { Select } from '../Select';
 
 interface Pair { id?: number; key: string; keyword: string; name: string; words: string[]; answer: string; sentences: string[] }
 interface KeywordRow { keyword: string; spellings: string[]; sentences: number; chats: number; customers: number }
@@ -207,8 +208,8 @@ export default function Pairing() {
           <div className="pboard">
             <div className="pside">
               <div className="pcard"><label className="elabel" htmlFor="kwsel">{t('Main keyword')}</label>
-                <select id="kwsel" className="kwsel" aria-label={t('Main keyword')} value={sel} onChange={(e) => setSel(e.target.value)}>
-                  {d.keywords.map((k) => <option key={k.keyword} value={k.keyword}>{k.keyword} · {k.sentences}{pairs.some((x) => x.keyword === k.keyword) ? ' ✓' : ''}</option>)}</select>
+                <Select id="kwsel" className="kwsel" aria-label={t('Main keyword')} value={sel} onChange={(e) => setSel(e.target.value)}>
+                  {d.keywords.map((k) => <option key={k.keyword} value={k.keyword}>{k.keyword} · {k.sentences}{pairs.some((x) => x.keyword === k.keyword) ? ' ✓' : ''}</option>)}</Select>
               </div>
               <div className="pcard"><h3>{t('Customer sentences')}</h3>
                 <div className="sub">{t('Drag a sentence onto a pair, or click it for a new pair. Ctrl/Shift-click picks many.')}</div>

@@ -23,6 +23,7 @@ import Report from './screens/Report';
 import Guide from './screens/Guide';
 import Learning from './screens/Learning';
 import Pairing from './screens/Pairing';
+import { Select } from './Select';
 
 /** On this branch the menu keeps only what keyword pairing needs. The other pages are still in the code (and on main); they are just not in the menu. */
 const NAV_GROUPS: [string, [string, string][]][] = [
@@ -93,7 +94,7 @@ function Shell() {
         <header className="topbar">
           <label className="merchtop"><span>{t('Merchant')}</span>
             {p.isAdmin
-              ? <select id="merchant" value={p.merchant} onChange={(e) => p.setMerchant(e.target.value)}>{p.merchants.map((m) => <option key={m.code} value={m.code}>{m.name}</option>)}</select>
+              ? <Select id="merchant" className="merchsel" icon={<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M9 8h.01M15 8h.01M9 12h.01M15 12h.01M10 21v-4h4v4" /></svg>} searchPlaceholder={t('Search Merchants')} value={p.merchant} onChange={(e) => p.setMerchant(e.target.value)}>{p.merchants.map((m) => <option key={m.code} value={m.code} data-sub={m.code}>{m.name}</option>)}</Select>
               : <div className="merch-fixed">{p.M.name}</div>}
           </label>
           <div className="vers"><span className="vchip"><i />{t('Live v{v}', { v: p.ver })}</span>

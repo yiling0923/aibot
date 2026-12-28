@@ -5,6 +5,7 @@ import { usePanel } from '../store';
 import { Pill } from '../ui';
 import { KeywordDrawer } from './KeywordModals';
 import { useT } from '../i18n';
+import { Select } from '../Select';
 
 const FOLDK = 12;                                                             // words shown in a column before "+N more"
 const OTHER_GROUPS: { label: string; test: (t: string) => boolean }[] = [
@@ -68,7 +69,7 @@ export default function Keywords() {
       <div className="card kwbar2">
         <div className="segs" role="group" aria-label="Show">{TABS.map(([k, l]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{T(l)} <span className="n">{counts[k]}</span></button>)}</div>
         <input type="search" placeholder={T('Search a word')} aria-label={T('Filter keywords')} value={q} onChange={(e) => setQ(e.target.value)} />
-        <select aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value)}><option value="all">{T('All languages')}</option>{langOptions(p.M, p.kw.map((k) => k.lg)).map(([v, l]) => <option key={v} value={v}>{T(l)}</option>)}</select>
+        <Select aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value)}><option value="all">{T('All languages')}</option>{langOptions(p.M, p.kw.map((k) => k.lg)).map(([v, l]) => <option key={v} value={v}>{T(l)}</option>)}</Select>
         <label className="switch"><input type="checkbox" role="switch" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /><span className="track"><span className="thumb" /></span> {T('Show words nobody typed')}</label>
         <span className="sub">{list.length} {T('shown')}</span>
       </div>

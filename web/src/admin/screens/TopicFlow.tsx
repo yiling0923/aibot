@@ -5,6 +5,7 @@ import { addOwnTopic, findDup, slug, topicNames, type Entry } from '../model';
 import { wordLang } from '../autotr';
 import { useAssign } from './assign';
 import { useT } from '../i18n';
+import { Select } from '../Select';
 
 /**
  * Flowchart canvas of the topics. Each topic is a lane: a Keywords card → the Topic card → Answer cards → "If not clear".
@@ -206,8 +207,8 @@ export default function TopicFlow() {
     if (k === 'answer') { const c = toCanvas(e.clientX, e.clientY); addBlock('answer', Math.max(0, c.x - 120), Math.max(0, c.y - 30), t ?? undefined); return; }
     if (k === 'topic' || k === 'keyword') { const c = toCanvas(e.clientX, e.clientY); addBlock(k, Math.max(0, c.x - 100), Math.max(0, c.y - 30)); }
   };
-  const moveMenu = (label: string, from: string, src: Src) => <select className="mv" aria-label={T('Move {w} to topic', { w: label })} value="" onChange={(e) => e.target.value && move(src, e.target.value)}>
-    <option value="">⇄</option>{topics.filter((t) => t !== from).map((t) => <option key={t} value={t}>{t}</option>)}</select>;
+  const moveMenu = (label: string, from: string, src: Src) => <Select className="mv" aria-label={T('Move {w} to topic', { w: label })} value="" onChange={(e) => e.target.value && move(src, e.target.value)}>
+    <option value="">⇄</option>{topics.filter((t) => t !== from).map((t) => <option key={t} value={t}>{t}</option>)}</Select>;
   useEffect(() => { const t = setTimeout(() => fit(), 0); return () => clearTimeout(t); }, [p.merchant]); // eslint-disable-line react-hooks/exhaustive-deps
   const fit = () => { const w = canvas.current?.clientWidth ?? 0; if (w) setScale(Math.max(0.5, Math.min(1, (w - 8) / width))); };
   const box = (n: { x: number; y: number; w: number; h: number; topic?: string }) => ({ left: n.x, top: n.y, width: n.w, minHeight: n.h, ...(n.topic && faded(n.topic) ? { opacity: 0.22 } : {}) });
@@ -280,11 +281,11 @@ export default function TopicFlow() {
               <div className="bd"><input type="text" aria-label={T(b.kind === 'topic' ? 'New topic name' : b.kind === 'answer' ? 'New answer name' : 'New keyword')} placeholder={T(b.kind === 'topic' ? 'e.g. refund' : b.kind === 'answer' ? 'name, e.g. daily_limit' : 'e.g. depoo')} value={b.text} onChange={(e) => setPend((l) => l.map((z) => (z.id === b.id ? { ...z, text: e.target.value } : z)))} onKeyDown={(e) => { if (e.key === 'Enter' && b.kind === 'topic') { e.preventDefault(); createTopic(b.id); } }} />
                  {b.kind === 'answer' && <><textarea aria-label={T('Questions customers ask')} rows={3} placeholder={T('Questions customers ask, one per line\ne.g. what is the daily limit')} value={b.qs || ''} onPointerDown={(e) => e.stopPropagation()} onChange={(e) => setPend((l) => l.map((z) => (z.id === b.id ? { ...z, qs: e.target.value } : z)))} />
                   <textarea aria-label={T('New answer text')} rows={3} placeholder={T('The answer the bot says (English)')} value={b.body || ''} onPointerDown={(e) => e.stopPropagation()} onChange={(e) => setPend((l) => l.map((z) => (z.id === b.id ? { ...z, body: e.target.value } : z)))} />
-                  <select className="mv wide" aria-label={T('Topic for the answer')} value={b.topic || ''} onChange={(e) => setPend((l) => l.map((z) => (z.id === b.id ? { ...z, topic: e.target.value } : z)))}><option value="">{T('Choose a topic…')}</option>{topics.map((t) => <option key={t} value={t}>{t}</option>)}</select>
+                  <Select className="mv wide" aria-label={T('Topic for the answer')} value={b.topic || ''} onChange={(e) => setPend((l) => l.map((z) => (z.id === b.id ? { ...z, topic: e.target.value } : z)))}><option value="">{T('Choose a topic…')}</option>{topics.map((t) => <option key={t} value={t}>{t}</option>)}</Select>
                   <button type="button" className="btn sm pri" onClick={() => createAnswer(b)}>{T('Add answer')}</button></>}
                 {b.kind === 'topic' ? <button type="button" className="btn sm pri" onClick={() => createTopic(b.id)}>{T('Create topic')}</button>
                   : b.kind === 'answer' ? null
-                  : <select className="mv wide" aria-label={T('Connect keyword to topic')} value="" onChange={(e) => e.target.value && connectPending(b, e.target.value)}><option value="">{T('Connect to topic…')}</option>{topics.map((t) => <option key={t} value={t}>{t}</option>)}</select>}</div>
+                  : <Select className="mv wide" aria-label={T('Connect keyword to topic')} value="" onChange={(e) => e.target.value && connectPending(b, e.target.value)}><option value="">{T('Connect to topic…')}</option>{topics.map((t) => <option key={t} value={t}>{t}</option>)}</Select>}</div>
               {b.kind === 'keyword' && <span className="port r" title={T('Drag onto a topic')} onPointerDown={(e) => startLink({ x: b.x + 240, y: b.y + 48 }, e, (t) => connectPending(b, t))} />}
             </div>)}
           </div>

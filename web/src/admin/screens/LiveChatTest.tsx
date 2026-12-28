@@ -3,6 +3,7 @@ import { api } from '../../lib/api';
 import { usePanel } from '../store';
 import { IconBtn } from '../ui';
 import { useT } from '../i18n';
+import { Select } from '../Select';
 
 interface Attachment { kind: string; name: string; url: string; mimeType: string; size: number | null }
 interface Line { from: 'customer' | 'bot' | 'agent' | 'system'; sender: string; text: string; attachment?: Attachment }
@@ -110,7 +111,7 @@ export default function LiveChatTest() {
       {!tenant.trim() && <div className="note" role="alert" style={{ margin: '8px 0' }}><b>{T('Which LiveChat merchant is {m}?', { m: p.M.name })}</b> {T('Type its merchant number in Settings below, then send a message. In LiveChat, open this merchant: its address shows tenant_id=NUMBER. Without it the chat would go to another merchant.', {})}</div>}
       {showSet && <div className="form lcset"><label className="fld"><span>{T('LiveChat address')}</span><input value={base} onChange={(e) => setBase(e.target.value)} placeholder="http://localhost:8080" /></label>
         <label className="fld"><span>{T('Tenant id (the LiveChat merchant number)')}</span><input value={tenant} onChange={(e) => setTenant(e.target.value)} style={{ width: 110 }} /><span className="lock">{T("LiveChat picks the bot's merchant by this number, not by the merchant chosen in the sidebar. For {m} use the number of {m} in LiveChat: pick it there and read tenant_id= in the address bar.", { m: p.M.name })}</span></label>
-        <label className="fld"><span>{T('The customer is')}</span><select aria-label={T('The customer is')} value={who} onChange={(e) => { setWho(e.target.value); keep('lcWho', e.target.value); fresh(); }}><option value="member">{T('Logged in (a member)')}</option><option value="guest">{T('Not logged in (a guest)')}</option></select></label>
+        <label className="fld"><span>{T('The customer is')}</span><Select aria-label={T('The customer is')} value={who} onChange={(e) => { setWho(e.target.value); keep('lcWho', e.target.value); fresh(); }}><option value="member">{T('Logged in (a member)')}</option><option value="guest">{T('Not logged in (a guest)')}</option></Select></label>
         {who === 'member' && <><label className="fld"><span>{T('Member id')}</span><input value={mid} onChange={(e) => { setMid(e.target.value); keep('lcMid', e.target.value); }} style={{ width: 150 }} /><span className="lock">{T('Sample members: 8841 (Tom), 9120 (Mary)')}</span></label>
           <label className="fld"><span>{T('Name')}</span><input value={mname} onChange={(e) => { setMname(e.target.value); keep('lcMname', e.target.value); }} style={{ width: 150 }} /></label>
           <label className="fld"><span>{T('Rank')}</span><input value={mrank} onChange={(e) => { setMrank(e.target.value); keep('lcMrank', e.target.value); }} style={{ width: 110 }} /></label></>}
