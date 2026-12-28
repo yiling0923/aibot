@@ -184,7 +184,7 @@ function Editor({ ed, setEd, onClose }: { ed: Ed; setEd: (e: Ed) => void; onClos
   };
 
   return (
-    <Modal label={t('Edit entry')} onClose={onClose}>
+    <Modal label={t('Edit entry')} onClose={onClose} small wide>
       <div className="head"><h2>{t(ed.id ? 'Edit entry' : 'New entry')}</h2><button className="btn sm" type="button" onClick={onClose}>{t('Close')}</button></div>
       <div className="kbsec"><b>1</b> {t('About this entry')}</div>
       <div className="form">
