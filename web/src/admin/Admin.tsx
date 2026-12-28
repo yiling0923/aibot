@@ -33,7 +33,7 @@ const NAV_GROUPS: [string, [string, string][]][] = [
 ];
 
 /** Pages of this branch: Save is the only button and it goes live at once, so no Publish button or draft banner. */
-const SAVES_AT_ONCE = new Set(['pair', 'lchat', 'set', 'users', 'merchants', 'audit']);
+const SAVES_AT_ONCE = new Set(['pair', 'lchat', 'set', 'users', 'merchants', 'audit', 'kb']);
 
 /** The menu section a page belongs to (shown as the small label above its title). */
 const groupOf = (view: string) => NAV_GROUPS.find(([, items]) => items.some(([k]) => k === view || (k === 'users' && view === 'merchants')))?.[0];

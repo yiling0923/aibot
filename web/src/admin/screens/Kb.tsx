@@ -26,6 +26,9 @@ const trOf = (e: Entry, l: string): Tr => (e.translations as Record<string, Tr>)
 
 export default function Kb() {
   const p = usePanel(); const { t } = useT();
+  const [saving, setSaving] = useState(false);
+  /** One Save for the page: the changes go live at once (no separate Publish step). */
+  const saveNow = async () => { setSaving(true); try { await p.publishNow(); p.toast(t('Saved. The bot uses it now.')); } catch (e) { p.toast(t('Could not save: {e}', { e: (e as Error).message })); } finally { setSaving(false); } };
   const [q, setQ] = useState(''); const [status, setStatus] = useState('all'); const [topicF, setTopicF] = useState('all');
   const [ed, setEd] = useState<Ed | null>(null);
   const [view, setViewState] = useState<'list' | 'table'>(() => { try { return localStorage.getItem('kbView') === 'list' ? 'list' : 'table'; } catch { return 'table'; } });
@@ -77,7 +80,8 @@ export default function Kb() {
       <div className="card"><div className="head"><div><h2>{t('Knowledge base')} · {p.M.name}</h2><div className="sub">{t('What the bot may answer for this merchant. Only live entries are used.')}</div></div>
         <span className="tools">{tab === 'entries' && <span className="segs viewsw" role="group" aria-label="View"><button type="button" aria-pressed={view === 'table'} onClick={() => setView('table')} title={t('Edit the answers and example questions in a table')}>{t('Table')}</button><button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>{t('List')}</button></span>}
         {tj.count > 0 && <button className="btn" type="button" title={t(p.ai.translate ? 'Fill every empty language of every entry with the AI' : 'The AI is off. Add the Anthropic key to .env.')} onClick={() => setTrAll(true)}>{t('Translate all')} ({tj.count})</button>}
-        <button className="btn pri" type="button" onClick={() => open(null)}>{t('Add entry')}</button></span></div>
+        <button className="btn pri" type="button" onClick={() => open(null)}>{t('Add entry')}</button>
+        <button className="btn pri kbsave" type="button" disabled={!p.changes.length || saving} onClick={() => void saveNow()}>{p.changes.length ? t('Save') : t('Saved')}{p.changes.length ? <span className="badge">{p.changes.length}</span> : null}</button></span></div>
         <div className="kbtabs"><div className="segs" role="group" aria-label={t('Knowledge base sections')}>{([['entries', 'Entries'], ['languages', 'Languages']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{t(l)}</button>)}</div>{tab === 'entries' && miss ? <span className="st dim kbmiss" title={t('Entries missing an answer or 3+ examples in a main language')}>{miss} {t('missing a language or examples')}</span> : null}</div>
         {tab === 'entries' && <div className="filt-row" style={{ marginTop: 12 }}>
           <div className="segs" role="group" aria-label="Show">{([['all', t('All'), all.length], ['live', t('Live'), live], ['draft', t('Draft'), drafts], ['needs', t('Needs work'), needs]] as const).map(([k, l, n]) => <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k)}>{l} <span className="n">{n}</span></button>)}</div>
