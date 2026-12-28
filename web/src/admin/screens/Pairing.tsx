@@ -262,17 +262,19 @@ export default function Pairing() {
                     </div>
                     <div className="arr">➜</div>
                     <div><div className="elabel">{t('Bot answers')}</div>
-                      <Select className="entsel" aria-label={t('Answer from the Knowledge base for {n}', { n: nameOf(x) })} searchPlaceholder={t('Search entries…')} value={x.entry ?? ''} onChange={(e) => edit((l) => l.map((y) => (y.key === x.key ? { ...y, entry: e.target.value || null } : y)))}>
-                        <option value="">{t('Write the answer here')}</option>
-                        {kbs.map((e) => <option key={e.id} value={e.intent_key} data-sub={e.status !== 'live' ? t('off') : textOfEntry(e).slice(0, 60)}>{e.intent_key}</option>)}
-                        {x.entry && !entryOf(x) ? <option value={x.entry}>{x.entry}</option> : null}
-                      </Select>
-                      {x.entry
-                        ? <div className="entbox">
-                            {entryOf(x) && textOfEntry(entryOf(x)) ? <div className="entans">{textOfEntry(entryOf(x))}</div> : null}
-                            {entryProblem(x) ? <div className="entwarn" role="status">{entryProblem(x)}</div> : <div className="sub">{t("The bot uses this entry's answer, in the customer's language.")}</div>}
-                            {entryOf(x) ? <button type="button" className="entopen" onClick={() => nav('/admin/kb', { state: { open: x.entry } })}>{t('Open entry')} ↗</button> : null}</div>
-                        : <textarea className={'ans' + (x.answer ? ' has' : '')} aria-label={t('Answer for {n}', { n: nameOf(x) })} placeholder={t('Write the answer')} value={x.answer} rows={3} onChange={(e) => edit((l) => l.map((y) => (y.key === x.key ? { ...y, answer: e.target.value } : y)))} />}</div>
+                      <div className="entstack">
+                        <div className="entrow">
+                          <Select className="entsel" aria-label={t('Answer from the Knowledge base for {n}', { n: nameOf(x) })} searchPlaceholder={t('Search entries…')} value={x.entry ?? ''} onChange={(e) => edit((l) => l.map((y) => (y.key === x.key ? { ...y, entry: e.target.value || null } : y)))}>
+                            <option value="">{t('Write the answer here')}</option>
+                            {kbs.map((e) => <option key={e.id} value={e.intent_key} data-sub={e.status !== 'live' ? t('off') : textOfEntry(e).slice(0, 60)}>{e.intent_key}</option>)}
+                            {x.entry && !entryOf(x) ? <option value={x.entry}>{x.entry}</option> : null}
+                          </Select>
+                          {entryOf(x) ? <button type="button" className="entopen" onClick={() => nav('/admin/kb', { state: { open: x.entry } })}>{t('Open entry')} ↗</button> : null}</div>
+                        {x.entry
+                          ? <>
+                              {entryOf(x) && textOfEntry(entryOf(x)) ? <div className="entans">{textOfEntry(entryOf(x))}</div> : null}
+                              {entryProblem(x) ? <div className="entwarn" role="status">{entryProblem(x)}</div> : <div className="sub">{t("The bot uses this entry's answer, in the customer's language.")}</div>}</>
+                          : <textarea className={'ans' + (x.answer ? ' has' : '')} aria-label={t('Answer for {n}', { n: nameOf(x) })} placeholder={t('Write the answer')} value={x.answer} rows={3} onChange={(e) => edit((l) => l.map((y) => (y.key === x.key ? { ...y, answer: e.target.value } : y)))} />}</div></div>
                   </div>
                 </div>
               ))}

@@ -207,9 +207,15 @@
 .dragstack{position:fixed;top:-100px;left:-100px;background:#fff;border:1px solid #1f6fe0;border-radius:9px;padding:7px 12px;font:600 13px Inter,system-ui,sans-serif;color:#16233a;box-shadow:3px 3px 0 #cfe0fb,6px 6px 0 #e3eeff}
 
 /* A pair can use an entry of the Knowledge base as its answer */
-.pairing .entbox{margin-top:8px;display:flex;flex-direction:column;gap:6px}
-.pairing .entans{border:1px solid #8493aa!important;border-radius:9px;background:#fff;padding:8px 11px;font-size:13px;line-height:1.4;white-space:pre-wrap}
-.pairing .entwarn{background:#fdeed2;color:#7a4a05;border:1px solid #e8c98a;border-radius:9px;padding:6px 10px;font-size:12.5px;font-weight:600}
-.pairing .entopen{align-self:flex-start;font-size:12.5px;font-weight:600;color:var(--accent);text-decoration:underline;background:none;border:0;padding:0;cursor:pointer}
-.pairing .nsel .nsel-btn{border:1px solid #8493aa!important;border-radius:9px;background:#fff;min-height:34px;font-size:13px}
+.pairing .entstack{display:flex;flex-direction:column;gap:10px}
+.pairing .entstack>.ans{margin:0}
+.pairing .entrow{display:flex;gap:8px;align-items:center}
+.pairing .entrow>.nsel{flex:1;min-width:0}
+.pairing .entans{border:1px solid #8493aa!important;border-radius:9px;background:#fff;padding:9px 12px;font-size:13px;line-height:1.45;white-space:pre-wrap}
+.pairing .entwarn{background:#fdeed2;color:#7a4a05;border:1px solid #e8c98a;border-radius:9px;padding:7px 11px;font-size:12.5px;font-weight:600}
+.pairing .entopen{flex:none;border:1px solid #8493aa;border-radius:9px;height:36px;padding:0 12px;background:#fff;color:var(--accent);font:inherit;font-size:12.5px;font-weight:600;white-space:nowrap;cursor:pointer}
+.pairing .entopen:hover{border-color:var(--accent);background:#f2f6fe}
+.pairing .nsel .nsel-btn{border:1px solid #8493aa!important;border-radius:9px;background:#fff;min-height:36px;font-size:13px}
 .pairing .nsel .nsel-btn:hover,.pairing .nsel .nsel-btn[aria-expanded=true]{border-color:var(--accent)!important}
+.pairing .entstack>textarea.ans{border:1px solid #8493aa;background:#fff;border-radius:9px;padding:9px 12px;font-size:13px;line-height:1.45;min-height:72px}
+.pairing .entstack>textarea.ans:focus{border-color:var(--accent);outline:none}
