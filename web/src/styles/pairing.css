@@ -208,7 +208,8 @@
 
 /* A pair can use an entry of the Knowledge base as its answer */
 .pairing .entbox{margin-top:8px;display:flex;flex-direction:column;gap:6px}
-.pairing .entans{border:1px solid var(--line);border-radius:10px;background:var(--surface2,#f5f7fb);padding:8px 10px;font-size:13px;line-height:1.4;white-space:pre-wrap}
-.pairing .entwarn{background:#fdeed2;color:#7a4a05;border-radius:9px;padding:6px 10px;font-size:12.5px;font-weight:600}
+.pairing .entans{border:1px solid #8493aa!important;border-radius:9px;background:#fff;padding:8px 11px;font-size:13px;line-height:1.4;white-space:pre-wrap}
+.pairing .entwarn{background:#fdeed2;color:#7a4a05;border:1px solid #e8c98a;border-radius:9px;padding:6px 10px;font-size:12.5px;font-weight:600}
 .pairing .entopen{align-self:flex-start;font-size:12.5px;font-weight:600;color:var(--accent);text-decoration:underline;background:none;border:0;padding:0;cursor:pointer}
-.pairing .nsel-btn.entsel{font-size:13px;min-height:34px}
+.pairing .nsel .nsel-btn{border:1px solid #8493aa!important;border-radius:9px;background:#fff;min-height:34px;font-size:13px}
+.pairing .nsel .nsel-btn:hover,.pairing .nsel .nsel-btn[aria-expanded=true]{border-color:var(--accent)!important}
