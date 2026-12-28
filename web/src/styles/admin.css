@@ -1078,3 +1078,9 @@ details.moreopt{background:none;padding:0}
 .bpv{margin-top:8px}.bpv>div{padding:6px 10px}
 .bmx{margin-top:10px}
 .bpaste{padding:6px 10px}
+/* Knowledge base table card and bulk bar: less padding */
+.card:has(.kbfilt){margin-bottom:8px}
+.card[aria-label="Table editor"]{padding:8px 10px 10px}
+.card[aria-label="Table editor"] .gscroll{margin-top:0!important}
+.kbgrid thead th.gbulk{padding:3px 0}
+.kbgrid thead th.gbulk .gbrow{padding:0 6px 0 8px}
