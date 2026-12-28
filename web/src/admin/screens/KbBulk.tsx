@@ -83,7 +83,7 @@ export function BulkModal({ list, scope, start, topics, onClose }: { list: Entry
   const [status, setStatus] = useState<'keep' | 'live' | 'draft'>('keep'); const [topic, setTopic] = useState(''); const [newTopic, setNewTopic] = useState('');
   const [find, setFind] = useState(''); const [repl, setRepl] = useState(''); const [where, setWhere] = useState<Where>('answers'); const [lg, setLg] = useState<string>(src);
   const [paste, setPaste] = useState('');
-  const n = list.length; const scopeText = t(scope === 'ticked' ? '{n} ticked entries' : 'all {n} shown entries', { n });
+  const n = list.length; const scopeText = scope === 'ticked' ? t(n === 1 ? '1 ticked entry' : '{n} ticked entries', { n }) : t('all {n} shown entries', { n });
 
   const langs = lg === 'all' ? langsAll : [lg];
   const plan = useMemo(() => replacePlan(list, find, repl, where, langs), [list, find, repl, where, lg]); // eslint-disable-line react-hooks/exhaustive-deps

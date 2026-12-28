@@ -1067,3 +1067,14 @@ details.moreopt{background:none;padding:0}
 .kbfilt input[type=search],.kbfilt select,.kbfilt .btn{height:32px!important}
 .kbfilt select{border:1px solid var(--line)!important;font-size:12.5px;padding:0 10px!important}
 .kbfilt input[type=search]{font-size:13px}
+/* Bulk edit pop-up: less padding */
+.ov .pane.modal:has(.bm){padding:12px 16px 14px!important}
+.bm{padding:0}.bmh h3{font-size:16px}
+.bmt{margin:6px 0 6px}.bmt button{padding:6px 12px;font-size:13px}
+.bmr{grid-template-columns:130px 1fr;gap:10px;padding:4px 0;font-size:13px}
+.bmr input[type=text],.bmr select{height:30px;padding:0 10px}
+.bm .segs{width:fit-content;height:30px}.bm .segs button{padding:0 12px;font-size:12.5px}
+.bm .btn{height:30px;padding:0 12px;font-size:12.5px}
+.bpv{margin-top:8px}.bpv>div{padding:6px 10px}
+.bmx{margin-top:10px}
+.bpaste{padding:6px 10px}

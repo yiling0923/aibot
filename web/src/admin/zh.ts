@@ -189,6 +189,7 @@ export const ZH: Record<string, string> = {
   'Topic set on {n} entries. Press Save to make them live.': '已为 {n} 个条目设置主题。点击保存后生效。',
   'Nothing to translate: no empty language.': '无需翻译：没有空白语言。',
   '{k} rows match an entry.': '{k} 行匹配到条目。',
+  '1 ticked entry':'已勾选 1 个条目',
   'Learning…': '正在学习…', 'Learn from this file': '从这个文件学习', 'Clear': '清除',
   '{chats} chats, {c} customer messages and {s} staff messages.': '{chats} 个聊天，{c} 条客户消息和 {s} 条员工消息。',
   '{n} row was left out (empty, or a sender that is not a customer or staff).': '有 {n} 行被略过（空行，或发送者不是客户或员工）。',
