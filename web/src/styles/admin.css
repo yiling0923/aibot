@@ -1084,3 +1084,15 @@ details.moreopt{background:none;padding:0}
 .card[aria-label="Table editor"] .gscroll{margin-top:0!important}
 .kbgrid thead th.gbulk{padding:3px 0}
 .kbgrid thead th.gbulk .gbrow{padding:0 6px 0 8px}
+/* Knowledge base: less space under the filters; Languages page: less padding */
+.card:has(.kbfilt){padding-bottom:8px;margin-bottom:4px}
+.kblang .klhead{padding:10px 16px 8px}.kblang .klhead h3{font-size:16px;margin:0}
+.kblang .klsec{padding:10px 16px}
+.kblang .klt{margin-bottom:8px;font-size:13.5px}
+.kblang .klrow{gap:10px}.kblang .klgrid{gap:8px}
+.kblang .kllang{padding:8px 12px;min-height:46px;gap:10px;border-radius:10px}
+.kblang .klhint{margin-top:6px;padding:6px 10px}
+.kblang .klset{padding:7px 0}
+.kblang .klfoot{padding:8px 16px}
+.kblang .klgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.kblang .klgrid{grid-template-columns:repeat(auto-fill,minmax(188px,1fr))}.kblang .kllang.ismain{padding-right:74px}
