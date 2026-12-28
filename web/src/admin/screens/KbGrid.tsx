@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePanel } from '../store';
 import { LN, type Entry } from '../model';
 import { useT } from '../i18n';
@@ -29,7 +29,7 @@ function Cell({ value, label, row, col, onCommit, invalid, placeholder, ai }: { 
 }
 
 /** The Knowledge base as a table you edit in place: the answers in each language and the English example questions, one row per entry. */
-export default function KbGrid({ list, onOpen }: { list: Entry[]; onOpen: (e: Entry) => void }) {
+export default function KbGrid({ list, onOpen, sel, onToggle, onAll, bar }: { list: Entry[]; onOpen: (e: Entry) => void; sel: Set<number>; onToggle: (id: number) => void; onAll: () => void; bar: ReactNode }) {
   const p = usePanel(); const { t: T, lang } = useT(); const zh = lang === 'zh';
   const src = sourceLang(p.M); const cols = [src, ...targetLangs(p.M)];                       // the languages of this merchant (Knowledge base → Languages), the main language first
   const [busyIds, setBusyIds] = useState<Set<number>>(new Set());
@@ -105,13 +105,14 @@ export default function KbGrid({ list, onOpen }: { list: Entry[]; onOpen: (e: En
     <div className="card" aria-label={T('Table editor')}>
       {unwritten > 0 && <div className="note" style={{ marginTop: 8 }}>{zh ? <><b>{unwritten}</b> 个条目仍写着 <span className="mono">TO WRITE</span>（红色显示）。在写好答案之前，机器人会忽略它们。</> : <><b>{unwritten}</b> {unwritten === 1 ? 'entry still says' : 'entries still say'} <span className="mono">TO WRITE</span> (shown in red). The bot ignores {unwritten === 1 ? 'it' : 'them'} until the answer is written.</>}</div>}
       <div className="scroll gscroll" style={{ marginTop: 10 }}>
-        <table className="kbgrid"><thead><tr><th className="gname">{T('Entry')} · {T('Live')}</th>{cols.map((l) => <th key={l}>{T('Answer')} {LN[l]}</th>)}<th>{src === 'en' ? T('Example questions EN') : T('Example questions') + ' ' + LN[src]} <span className="sub">{T('(one per line)')}</span></th></tr></thead>
+        <table className="kbgrid"><thead>{sel.size > 0 ? <tr className="gbulkrow"><th className="gname gbulkh"><input type="checkbox" aria-label={T('Select all shown')} ref={(el) => { if (el) el.indeterminate = sel.size < list.length; }} checked={sel.size > 0} onChange={onAll} /></th><th colSpan={cols.length + 1} className="gbulk">{bar}</th></tr>
+            : <tr><th className="gname"><label className="gnrow"><input type="checkbox" aria-label={T('Select all shown')} checked={false} onChange={onAll} /><span>{T('Entry')} · {T('Live')}</span></label></th>{cols.map((l) => <th key={l}>{T('Answer')} {LN[l]}</th>)}<th>{src === 'en' ? T('Example questions EN') : T('Example questions') + ' ' + LN[src]} <span className="sub">{T('(one per line)')}</span></th></tr>}</thead>
           <tbody>
             {list.map((e, r) => {
               const en = trOf(e, src).answer_text;
               return (
-                <tr key={e.id}>
-                  <td className="gname"><div className="gnrow"><button type="button" className="linklike gnname" title={T('Open the full editor')} onClick={() => onOpen(e)}>{e.intent_key}</button><label className="switch"><input type="checkbox" role="switch" aria-label={T('Live {k}', { k: e.intent_key })} checked={e.status === 'live'} onChange={(ev) => setLive(e.id, ev.target.checked)} /><span className="track"><span className="thumb" /></span></label><IconBtn tip={T('Edit {k}', { k: e.intent_key })} onClick={() => onOpen(e)}><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></IconBtn></div><div className="sub">{busyIds.has(e.id) ? <span className="gbusy"><i aria-hidden="true" />{T('Translating…')}</span> : (e.topic || T('no topic'))}</div></td>
+                <tr key={e.id} className={sel.has(e.id) ? 'gsel' : undefined}>
+                  <td className="gname"><div className="gnrow"><input type="checkbox" className="gtick" aria-label={T('Select {k}', { k: e.intent_key })} checked={sel.has(e.id)} onChange={() => onToggle(e.id)} /><button type="button" className="linklike gnname" title={T('Open the full editor')} onClick={() => onOpen(e)}>{e.intent_key}</button><label className="switch"><input type="checkbox" role="switch" aria-label={T('Live {k}', { k: e.intent_key })} checked={e.status === 'live'} onChange={(ev) => setLive(e.id, ev.target.checked)} /><span className="track"><span className="thumb" /></span></label><IconBtn tip={T('Edit {k}', { k: e.intent_key })} onClick={() => onOpen(e)}><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></IconBtn></div><div className="sub">{busyIds.has(e.id) ? <span className="gbusy"><i aria-hidden="true" />{T('Translating…')}</span> : (e.topic || T('no topic'))}</div></td>
                   {cols.map((l) => <td key={l}><Cell ai={!!trOf(e, l).ai} value={trOf(e, l).answer_text} label={T('Answer {l} for {k}', { l: LN[l], k: e.intent_key })} row={r} col={l} invalid={l === src && (!en.trim() && e.entry_type !== 'needs_staff' || /^\s*TO WRITE:/i.test(en))} placeholder={busyIds.has(e.id) && l !== src ? T('Translating…') : T(l === src ? (e.entry_type === 'needs_staff' ? 'A person answers this' : 'Write the answer') : 'Optional')} onCommit={(v) => setAnswer(e.id, l, v)} />{trOf(e, l).ai && <span className="aibadge">{T('AI draft · check')}</span>}</td>)}
                   <td><Cell value={trOf(e, src).question_examples.join('\n')} label={T('Example questions for {k}', { k: e.intent_key })} row={r} col="ex" invalid={trOf(e, src).question_examples.length < 3} placeholder={T('At least 3, with slang')} onCommit={(v) => setExamples(e.id, v)} /></td>
                 </tr>);

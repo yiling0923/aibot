@@ -1082,6 +1082,36 @@ describe('Control panel', () => {
     await userEvent.hover(days[0]);
     expect(screen.getByRole('tooltip').textContent).toMatch(/14/);
   });
+  it('Knowledge base table: ticking rows turns the header into the bulk bar, and Find & replace shows the change before it is made', async () => {
+    withKb = true; localStorage.setItem('kbView', 'table'); open('staff', '/admin/kb');
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select dep_limit' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select dep_how' }));
+    const bar = await screen.findByRole('region', { name: 'Selected entries' });
+    expect(bar.textContent).toMatch(/2 selected/);
+    expect(screen.queryByText('Example questions EN')).toBeNull();                                      // the column titles give way to the bar
+    await userEvent.click(within(bar).getByRole('button', { name: /Find & replace/ }));
+    const dlg = await screen.findByRole('dialog', { name: 'Bulk edit' });
+    await userEvent.type(within(dlg).getByRole('textbox', { name: 'Find' }), 'RM30');
+    await userEvent.type(within(dlg).getByRole('textbox', { name: 'Replace with' }), 'RM50');
+    expect(within(dlg).getByText(/Found in 1 of 2 entries/)).toBeTruthy();                                 // only dep_limit has the text
+    expect(within(dlg).getByRole('button', { name: 'Apply to 1 entry' })).toBeTruthy();
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Apply to 1 entry' }));
+    expect(await screen.findByText(/Changed 1 entry/)).toBeTruthy();
+    expect((await screen.findByLabelText('Answer EN for dep_limit') as HTMLTextAreaElement).value).toBe('RM50 to RM50,000.');
+  });
+  it('Knowledge base: the Bulk edit button works on all shown entries when none are ticked, and Paste a table updates entries by name', async () => {
+    withKb = true; localStorage.setItem('kbView', 'table'); open('staff', '/admin/kb');
+    await userEvent.click(await screen.findByRole('button', { name: /Bulk edit/ }));
+    const dlg = await screen.findByRole('dialog', { name: 'Bulk edit' });
+    expect(dlg.textContent).toMatch(/all 4 shown entries/);
+    await userEvent.click(within(dlg).getByRole('tab', { name: 'Paste a table' }));
+    await userEvent.click(within(dlg).getByRole('textbox', { name: 'Paste a table' }));
+    await userEvent.paste('dep_time\tTwo minutes.\thow long | deposit late\nnope\tx\ty');
+    expect(within(dlg).getByText(/1 rows match an entry/)).toBeTruthy();
+    expect(within(dlg).getByText(/Not found, left out: nope/)).toBeTruthy();
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Apply to 1 entry' }));
+    expect((await screen.findByLabelText('Answer EN for dep_time') as HTMLTextAreaElement).value).toBe('Two minutes.');
+  });
   it('Knowledge base: tick entries and set them live or draft in one go, and set every ready draft live with one button', async () => {
     withKb = true; open('staff', '/admin/kb');
     await screen.findAllByRole('checkbox', { name: /^Select (?!all)/ });                                  // wait until the entries are shown

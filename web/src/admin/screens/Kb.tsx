@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api';
 import { usePanel } from '../store';
 import KbGrid from './KbGrid';
+import { BulkButtons, BulkModal, entriesCsv } from './KbBulk';
 import KbLanguages from './KbLanguages';
 import LangNotice from './LangNotice';
 import TranslateAll, { useTranslateJobs } from './TranslateAll';
@@ -34,6 +35,7 @@ export default function Kb() {
   const [view, setViewState] = useState<'list' | 'table'>(() => { try { return localStorage.getItem('kbView') === 'list' ? 'list' : 'table'; } catch { return 'table'; } });
   const setView = (v: 'list' | 'table') => { setViewState(v); try { localStorage.setItem('kbView', v); } catch { /* ignore */ } };
   const loc = useLocation(); const [tab, setTab] = useState<'entries' | 'languages'>(() => ((loc.state as { tab?: string } | null)?.tab === 'languages' ? 'languages' : 'entries')); const [trAll, setTrAll] = useState(false); const tj = useTranslateJobs();
+  const [bulk, setBulk] = useState<null | 'field' | 'replace' | 'paste'>(null);
   const [sel, setSel] = useState<Set<number>>(new Set());                 // entries ticked for a bulk action
   useEffect(() => { setSel(new Set()); }, [p.merchant]);
 
@@ -69,6 +71,28 @@ export default function Kb() {
     setSel(new Set());
   };
 
+  const setTopicOf = (ids: Set<number>, topic: string) => {
+    let c = 0; p.edit((d, note) => { d.kb.forEach((e) => { if (ids.has(e.id) && e.merchant === p.merchant && e.topic !== topic) { e.topic = topic; e.dirty = true; c++; } }); note(`Set topic "${topic}" on ${c} entr${c === 1 ? 'y' : 'ies'} (${p.M.name})`); });
+    p.toast(c ? t(c === 1 ? 'Topic set on 1 entry. Press Save to make it live.' : 'Topic set on {n} entries. Press Save to make them live.', { n: c }) : t('Nothing to change.'));
+  };
+  const translateSel = async () => {
+    const src = sourceLang(p.M); const targets = targetLangs(p.M); let done = 0; let err = '';
+    for (const e of picked) {
+      const langs = needsTranslation(e, src, targets); if (!langs.length) continue;
+      const { made, error } = await translateEntry(p.merchant, e, src, langs); if (error) { err = error; break; }
+      const ls = Object.keys(made); if (!ls.length) continue; done++;
+      p.edit((d, note) => { const x = d.kb.find((k) => k.id === e.id && k.merchant === p.merchant); if (!x) return; const tr = x.translations as Record<string, Tr>; ls.forEach((l) => { if (!(tr[l]?.answer_text ?? '').trim()) tr[l] = made[l]; }); x.dirty = true; note(`Translated entry "${x.intent_key}" into ${ls.map((l) => LN[l]).join(', ')} with AI (${p.M.name})`); });
+    }
+    p.toast(err || (done ? t(done === 1 ? 'Translated 1 entry (AI draft). Please check it.' : 'Translated {n} entries (AI draft). Please check them.', { n: done }) : t('Nothing to translate: no empty language.')));
+  };
+  const exportSel = () => {
+    const src = sourceLang(p.M); const csv = entriesCsv(picked.length ? picked : list, [src, ...targetLangs(p.M)], src);
+    const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); const a = document.createElement('a');
+    a.href = url; a.download = `knowledge-${p.merchant}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const selIds = () => new Set(picked.map((e) => e.id));
+  const bar = <BulkButtons n={picked.length} topics={topicsIn} canTranslate={!!p.ai.translate} onLive={() => void setStatusOf(selIds(), 'live')} onDraft={() => void setStatusOf(selIds(), 'draft')} onTopic={(x) => setTopicOf(selIds(), x)} onTranslate={() => void translateSel()} onReplace={() => setBulk('replace')} onExport={exportSel} onDelete={deleteSel} onClear={() => setSel(new Set())} />;
+
   const open = (e: Entry | null) => {
     const src = e ? clone(e) : blank(p.merchant);
     LANGS.forEach((l) => { (src.translations as Record<string, Tr>)[l] = trOf(src, l); });
@@ -80,6 +104,7 @@ export default function Kb() {
       <div className="card"><div className="head"><div><h2>{t('Knowledge base')} · {p.M.name}</h2><div className="sub">{t('What the bot may answer for this merchant. Only live entries are used.')}</div></div>
         <span className="tools">{tab === 'entries' && <span className="segs viewsw" role="group" aria-label="View"><button type="button" aria-pressed={view === 'table'} onClick={() => setView('table')} title={t('Edit the answers and example questions in a table')}>{t('Table')}</button><button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>{t('List')}</button></span>}
         {tj.count > 0 && <button className="btn" type="button" title={t(p.ai.translate ? 'Fill every empty language of every entry with the AI' : 'The AI is off. Add the Anthropic key to .env.')} onClick={() => setTrAll(true)}>{t('Translate all')} ({tj.count})</button>}
+        {tab === 'entries' && <button className="btn" type="button" onClick={() => setBulk('field')}>⇅ {t('Bulk edit')}</button>}
         <button className="btn pri" type="button" onClick={() => open(null)}>{t('Add entry')}</button>
         <button className="btn pri kbsave" type="button" disabled={!p.changes.length || saving} onClick={() => void saveNow()}>{p.changes.length ? t('Save') : t('Saved')}{p.changes.length ? <span className="badge">{p.changes.length}</span> : null}</button></span></div>
         <div className="kbtabs"><div className="segs" role="group" aria-label={t('Knowledge base sections')}>{([['entries', 'Entries'], ['languages', 'Languages']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{t(l)}</button>)}</div>{tab === 'entries' && miss ? <span className="st dim kbmiss" title={t('Entries missing an answer or 3+ examples in a main language')}>{miss} {t('missing a language or examples')}</span> : null}</div>
@@ -89,12 +114,8 @@ export default function Kb() {
           <select aria-label="Topic" value={topicF} onChange={(e) => setTopicF(e.target.value)}><option value="all">{t('All topics')}</option>{topicsIn.map((x) => <option key={x} value={x}>{x}</option>)}</select>
           <span className="sub">{list.length} {t('shown')}</span>
           {readyDrafts.length > 0 && <button className="btn sm pri" type="button" title={t('Drafts that have an answer and at least 3 example questions. Entries that still say TO WRITE are left as drafts.')} onClick={() => setStatusOf(new Set(readyDrafts.map((e) => e.id)), 'live')}>{t(readyDrafts.length === 1 ? 'Set 1 ready draft live' : 'Set {n} ready drafts live', { n: readyDrafts.length })}</button>}</div>}</div>
-      {tab === 'entries' && view === 'list' && picked.length > 0 && <div className="bulkbar" role="region" aria-label="Selected entries"><b>{picked.length} {t('selected')}</b>
-        <button className="btn sm pri" type="button" onClick={() => setStatusOf(new Set(picked.map((e) => e.id)), 'live')}>{t('Set live')}</button>
-        <button className="btn sm" type="button" onClick={() => setStatusOf(new Set(picked.map((e) => e.id)), 'draft')}>{t('Set draft')}</button>
-        <button className="btn sm bad" type="button" onClick={deleteSel}>{t('Delete')}</button>
-        <button className="btn sm ghost" type="button" onClick={() => setSel(new Set())}>{t('Clear')}</button></div>}
-      {tab === 'languages' ? <KbLanguages onTranslateAll={() => setTrAll(true)} /> : view === 'table' ? <KbGrid list={list} onOpen={open} /> : <div className="card scroll"><table><thead><tr><th style={{ width: 28 }}><input type="checkbox" aria-label="Select all shown" checked={allShown} onChange={() => setSel(allShown ? new Set() : new Set(list.map((e) => e.id)))} /></th><th>{t('Entry')}</th><th>{t('Topic')}{p.adv ? ' · ' + t('question') : ''}</th><th>{t('Languages')}</th><th>{t('Questions')}</th><th>{t('Answer (English)')}</th><th>{t('Status')}</th><th></th></tr></thead><tbody>
+      {tab === 'entries' && view === 'list' && picked.length > 0 && <div className="bulkbar">{bar}</div>}
+      {tab === 'languages' ? <KbLanguages onTranslateAll={() => setTrAll(true)} /> : view === 'table' ? <KbGrid list={list} onOpen={open} sel={sel} onToggle={toggle} onAll={() => setSel(allShown ? new Set() : new Set(list.map((e) => e.id)))} bar={bar} /> : <div className="card scroll"><table><thead><tr><th style={{ width: 28 }}><input type="checkbox" aria-label="Select all shown" checked={allShown} onChange={() => setSel(allShown ? new Set() : new Set(list.map((e) => e.id)))} /></th><th>{t('Entry')}</th><th>{t('Topic')}{p.adv ? ' · ' + t('question') : ''}</th><th>{t('Languages')}</th><th>{t('Questions')}</th><th>{t('Answer (English)')}</th><th>{t('Status')}</th><th></th></tr></thead><tbody>
         {list.map((e) => (
           <tr className="row" key={e.id} onClick={() => open(e)}>
             <td onClick={(ev) => ev.stopPropagation()}><input type="checkbox" aria-label={'Select ' + e.intent_key} checked={sel.has(e.id)} onChange={() => toggle(e.id)} /></td>
@@ -110,6 +131,7 @@ export default function Kb() {
         {!list.length && <tr><td colSpan={8} className="sub">{t('No entries match.')}</td></tr>}
       </tbody></table></div>}
       {ed && <Editor ed={ed} setEd={setEd} onClose={() => setEd(null)} />}
+      {bulk && <BulkModal list={picked.length ? picked : list} scope={picked.length ? 'ticked' : 'shown'} start={bulk} topics={topicsIn} onClose={() => setBulk(null)} />}
       {trAll && <TranslateAll onClose={() => setTrAll(false)} />}
     </>
   );
