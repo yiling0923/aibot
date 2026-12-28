@@ -1061,3 +1061,9 @@ details.moreopt{background:none;padding:0}
 .kbfilt input[type=search],.kbfilt select,.kbfilt .btn{height:36px!important;min-height:0!important;box-sizing:border-box}
 .kbfilt input[type=search],.kbfilt select{border:1px solid #8493aa!important;border-radius:9px!important;padding:0 12px!important}
 .kbfilt input[type=search]::placeholder{color:#5f6e85}
+/* filter row: lighter borders on the status buttons and the topic menu, a little smaller */
+.kbfilt .segs{height:32px;border-color:var(--line)!important}
+.kbfilt .segs button{padding:0 11px;font-size:12.5px}
+.kbfilt input[type=search],.kbfilt select,.kbfilt .btn{height:32px!important}
+.kbfilt select{border:1px solid var(--line)!important;font-size:12.5px;padding:0 10px!important}
+.kbfilt input[type=search]{font-size:13px}
