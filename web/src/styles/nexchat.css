@@ -319,3 +319,8 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;box
 .main .sfull .ltabs button{padding:8px 12px}
 /* pop-up boxes: a clear edge so the box stands out from the darker page */
 .ov .pane.modal{box-shadow:0 18px 60px rgba(0,0,0,.45);border-color:rgba(255,255,255,.25)}
+/* pop-up forms: clearer borders and placeholder text */
+.ov .pane.modal input:not([type=checkbox]):not([type=radio]),.ov .pane.modal select,.ov .pane.modal textarea{border:1px solid #8493aa!important;background:#fff}
+.ov .pane.modal input:not([type=checkbox]):not([type=radio]):focus,.ov .pane.modal select:focus,.ov .pane.modal textarea:focus{border-color:var(--accent,#2563eb)!important;outline:2px solid color-mix(in srgb,var(--accent,#2563eb) 25%,transparent)}
+.ov .pane.modal input::placeholder,.ov .pane.modal textarea::placeholder{color:#5f6e85;opacity:1}
+.ov .pane.modal input[type=date]{color:var(--fg,#16233a)}
