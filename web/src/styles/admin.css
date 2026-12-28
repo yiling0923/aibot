@@ -1128,3 +1128,9 @@ details.moreopt{background:none;padding:0}
 .nsel-tick{color:var(--accent);display:grid;place-items:center;flex:none}
 .nsel-none{padding:10px 12px;color:var(--muted);font-size:13px}
 .merchtop>.nsel{display:inline-block!important;font-size:inherit;font-weight:inherit;letter-spacing:0;text-transform:none;color:inherit;white-space:normal}
+/* dropdown: as wide as its field, thin soft scrollbar */
+.nsel-btn.merchsel{min-width:230px}
+.nsel-list{scrollbar-width:thin;scrollbar-color:#c3ccdc transparent;padding-right:2px}
+.nsel-list::-webkit-scrollbar{width:6px}.nsel-list::-webkit-scrollbar-track{background:transparent}
+.nsel-list::-webkit-scrollbar-thumb{background:#c3ccdc;border-radius:99px}.nsel-list::-webkit-scrollbar-thumb:hover{background:#9aa8c0}
+.nsel-list::-webkit-scrollbar-button{display:none}

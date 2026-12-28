@@ -41,7 +41,7 @@ export function Select({ value, onChange, children, className, id, disabled, sty
   const place = () => {
     const r = btn.current?.getBoundingClientRect(); if (!r) return;
     const room = window.innerHeight - r.bottom - 12; const above = r.top - 12; const up = room < 220 && above > room;
-    setBox({ left: Math.max(8, Math.min(r.left, window.innerWidth - Math.max(r.width, 230) - 8)), top: up ? r.top - 6 : r.bottom + 6, width: Math.max(r.width, 230), up, max: Math.max(160, Math.min(340, up ? above : room)) });
+    setBox({ left: Math.max(8, Math.min(r.left, window.innerWidth - r.width - 8)), top: up ? r.top - 6 : r.bottom + 6, width: r.width, up, max: Math.max(160, Math.min(340, up ? above : room)) });
   };
   useLayoutEffect(() => { if (open) place(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
   useEffect(() => {
