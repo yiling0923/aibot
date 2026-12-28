@@ -1134,3 +1134,10 @@ details.moreopt{background:none;padding:0}
 .nsel-list::-webkit-scrollbar{width:6px}.nsel-list::-webkit-scrollbar-track{background:transparent}
 .nsel-list::-webkit-scrollbar-thumb{background:#c3ccdc;border-radius:99px}.nsel-list::-webkit-scrollbar-thumb:hover{background:#9aa8c0}
 .nsel-list::-webkit-scrollbar-button{display:none}
+/* dropdown text follows the font size of its field */
+.nsel-pop{font-size:inherit}
+.nsel-opt{font-size:1em;padding:6px 10px;border-radius:8px}
+.nsel-t b{font-weight:600;font-size:1em;white-space:normal;word-break:break-word}.nsel-t small{font-size:.86em}
+.nsel-search{font-size:1em;height:32px;padding:0 10px!important}
+.nsel-none{font-size:1em;padding:8px 10px}
+.nsel-pop{padding:5px;border-radius:12px}

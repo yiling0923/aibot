@@ -34,14 +34,14 @@ export function Select({ value, onChange, children, className, id, disabled, sty
   const opts = action ? all.filter((o) => o.value !== '') : all;
   const [open, setOpen] = useState(false); const [q, setQ] = useState(''); const [hi, setHi] = useState(0);
   const btn = useRef<HTMLButtonElement>(null); const pop = useRef<HTMLDivElement>(null); const native = useRef<HTMLSelectElement>(null);
-  const [box, setBox] = useState<{ left: number; top: number; width: number; up: boolean; max: number } | null>(null);
+  const [box, setBox] = useState<{ left: number; top: number; width: number; up: boolean; max: number; fs: string } | null>(null);
   const searchable = opts.length >= 8;
   const shown = searchable && q.trim() ? opts.filter((o) => (o.text + ' ' + (o.sub ?? '')).toLowerCase().includes(q.trim().toLowerCase())) : opts;
 
   const place = () => {
     const r = btn.current?.getBoundingClientRect(); if (!r) return;
     const room = window.innerHeight - r.bottom - 12; const above = r.top - 12; const up = room < 220 && above > room;
-    setBox({ left: Math.max(8, Math.min(r.left, window.innerWidth - r.width - 8)), top: up ? r.top - 6 : r.bottom + 6, width: r.width, up, max: Math.max(160, Math.min(340, up ? above : room)) });
+    setBox({ left: Math.max(8, Math.min(r.left, window.innerWidth - r.width - 8)), top: up ? r.top - 6 : r.bottom + 6, width: Math.max(r.width, 120), up, fs: getComputedStyle(btn.current!).fontSize, max: Math.max(160, Math.min(340, up ? above : room)) });
   };
   useLayoutEffect(() => { if (open) place(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
   useEffect(() => {
@@ -78,7 +78,7 @@ export function Select({ value, onChange, children, className, id, disabled, sty
         <span className="nsel-val">{sel ? sel.label : (all[0]?.label ?? '')}</span><Chevron />
       </button>
       {open && box && createPortal(
-        <div ref={pop} id={uid} className={'nsel-pop' + (box.up ? ' up' : '')} role="listbox" style={{ left: box.left, width: box.width, ...(box.up ? { bottom: window.innerHeight - box.top } : { top: box.top }), maxHeight: box.max }} onKeyDown={onKey}>
+        <div ref={pop} id={uid} className={'nsel-pop' + (box.up ? ' up' : '')} role="listbox" style={{ left: box.left, width: box.width, fontSize: box.fs, ...(box.up ? { bottom: window.innerHeight - box.top } : { top: box.top }), maxHeight: box.max }} onKeyDown={onKey}>
           {searchable && <div className="nsel-sw"><input type="search" autoFocus className="nsel-search" placeholder={searchPlaceholder ?? t('Search')} aria-label={searchPlaceholder ?? t('Search')} value={q} onChange={(e) => { setQ(e.target.value); setHi(0); }} onKeyDown={onKey} /></div>}
           <div className="nsel-list">
             {shown.map((o, i) => (
