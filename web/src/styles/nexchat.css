@@ -317,3 +317,5 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;box
 .main .sfull:has(.ltabs){padding:0 18px}
 .main .sfull .ltabs{margin:0!important;padding:0}
 .main .sfull .ltabs button{padding:8px 12px}
+/* pop-up boxes: a clear edge so the box stands out from the darker page */
+.ov .pane.modal{box-shadow:0 18px 60px rgba(0,0,0,.45);border-color:rgba(255,255,255,.25)}
