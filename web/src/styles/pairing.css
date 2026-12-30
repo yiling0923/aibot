@@ -219,3 +219,7 @@
 .pairing .nsel .nsel-btn:hover,.pairing .nsel .nsel-btn[aria-expanded=true]{border-color:var(--accent)!important}
 .pairing .entstack>textarea.ans{border:1px solid #8493aa;background:#fff;border-radius:9px;padding:9px 12px;font-size:13px;line-height:1.45;min-height:72px}
 .pairing .entstack>textarea.ans:focus{border-color:var(--accent);outline:none}
+
+/* Pair card: customer side 40%, answer side 60%; less space under the top bar */
+.pairing .pbody{grid-template-columns:minmax(0,4fr) 28px minmax(0,6fr)}
+.pairing{margin-top:-14px}

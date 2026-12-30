@@ -174,7 +174,6 @@ export default function Pairing() {
   return (
     <div className="pairing">
       <div className="phead2">
-        <div className="eyebrow">{t('Workspace')}</div>
         <div className="ptitle"><h1>{t('Keyword pairing')} · {p.M.name}</h1>
           <div className="prow-h">{d.connection.configured ? <><span className="sub" title={t('The bot reads the keywords by itself every few minutes.')}>✓ {t('LiveChat keywords · {when}', { when: ago(d.syncedAt, t) })}</span><button className="btn sm" type="button" disabled={busy === 'sync'} onClick={sync}>{busy === 'sync' ? t('Getting…') : t('Sync now')}</button>{!showConn ? <button className="btn sm pri" type="button" disabled={!changed || !!busy} onClick={publish}>{busy === 'publish' ? t('Saving…') : changed ? t('Save') : t('Saved')}</button> : null}</> : null}</div></div>
         <div className="sub">{t('Drag customer sentences into a pair. Add sub keywords to each pair and write the answer.')}</div>
@@ -221,7 +220,6 @@ export default function Pairing() {
                   {d.keywords.map((k) => <option key={k.keyword} value={k.keyword}>{k.keyword} · {k.sentences}{pairs.some((x) => x.keyword === k.keyword) ? ' ✓' : ''}</option>)}</Select>
               </div>
               <div className="pcard"><h3>{t('Customer sentences')}</h3>
-                <div className="sub">{t('Drag a sentence onto a pair, or click it for a new pair. Ctrl/Shift-click picks many.')}</div>
                 <input className="ssearch" aria-label={t('Search sentences')} placeholder={t('Search sentences…')} value={search} onChange={(e) => setSearch(e.target.value)} />
                 <div className="slist">{free.length ? free.map((x, i) => (
                   <div key={x.id} className={'srow2' + (pickedNow.includes(x.text) ? ' picked' : '')} draggable role="button" tabIndex={0} data-testid="sentence" aria-label={x.text} aria-pressed={pickedNow.includes(x.text)}
