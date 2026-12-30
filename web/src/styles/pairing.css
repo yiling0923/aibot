@@ -252,3 +252,7 @@
 .pairing .chip .pw{padding:0}
 .pairing .plus-w.hotl .chip,.pairing .chip.kwmain.hotl{box-shadow:-4px 0 0 0 #2563eb}
 .pairing .plus-w.hotr .chip,.pairing .chip.kwmain.hotr{box-shadow:4px 0 0 0 #2563eb}
+/* answer rows: the remove button sits inside the right end of the box, so it is always visible */
+.pairing .arow{position:relative;display:block}
+.pairing .arow>textarea.ans{width:100%;box-sizing:border-box;padding-right:36px}
+.pairing .arow .ico{position:absolute;right:6px;top:4px;width:26px;height:26px;margin:0;display:grid;place-items:center;border-radius:7px}
