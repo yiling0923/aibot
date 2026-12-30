@@ -1214,3 +1214,5 @@ details.moreopt{background:none;padding:0}
 .kwpage .card,.kwpage .kwbar2,.main .kwpage .card{border-color:#d5dce8}
 .kwpage .kwitem,.kwpage .kwitem.kwsp{border-color:#d5dce8}.kwpage .kwitem.on,.kwpage .kwitem.kwsp.on{border-color:var(--accent)}
 .kwpage .kwcols2{border-top-color:#d5dce8}.kwpage .kwcol2{border-right-color:#d5dce8}
+/* Keywords page: the New badge has a stronger blue */
+.kwpage .pill.info,.kwpage .pill.p-info,.kwpage [class*="pill"][class*="info"]{background:#cfe0fb;color:#1d4ed8;border:1px solid #9dbbf2;font-weight:700}
