@@ -1391,4 +1391,10 @@ export const ZH: Record<string, string> = {
   'This entry has no answer yet, so the bot skips this pair.': '这个条目还没有答案，所以机器人会跳过这个配对。',
   "The bot uses this entry's answer, in the customer's language.": '机器人使用这个条目的答案，并用客户的语言回答。',
   'Answer from the Knowledge base for {n}': '{n} 的知识库答案',
+  '+ Add row': '＋ 添加一行',
+  'Remove row': '删除这一行',
+  'Use my own text rows': '改用自己写的文字',
+  'This pair still uses the Knowledge base entry “{k}”.': '这个配对仍在使用知识库条目“{k}”。',
+  'Answer row {n} for {k}': '{k} 的答案第 {n} 行',
+  'Remove row {n}': '删除第 {n} 行',
 };

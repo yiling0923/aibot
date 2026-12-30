@@ -118,16 +118,18 @@ describe('Keyword pairing page', () => {
     await waitFor(() => expect(screen.queryByText(/The bot is silent for this merchant/)).toBeNull());
   });
 
-  it('a pair can take its answer from a Knowledge base entry: the entry\'s answer is shown, a switched-off entry gets a warning, and the entry name is saved with the pair', async () => {
-    page = PAGE({ pairs: [{ id: 5, keyword: 'deposit', name: 'Deposit how', words: ['how'], answer: '', sentences: ['how to deposit'], entry: 'dep_how' }, { id: 6, keyword: 'deposit', name: 'Deposit off', words: ['off'], answer: '', sentences: [], entry: 'dep_off' }] });
+  it('the answer is text rows: + Add row adds a row, × removes it, and the rows are saved as one answer; an old pair that uses an entry can be turned into text rows', async () => {
+    page = PAGE({ pairs: [{ id: 5, keyword: 'deposit', name: 'Deposit how', words: ['how'], answer: 'First line.', sentences: ['how to deposit'], entry: null }, { id: 6, keyword: 'deposit', name: 'Deposit off', words: ['off'], answer: '', sentences: [], entry: 'dep_how' }] });
     view();
-    expect(await screen.findByText('Go to Wallet and pick a bank.')).toBeTruthy();                       // the entry's answer, read only
-    expect(screen.getByText(/This entry is off, so the bot skips this pair/)).toBeTruthy();
-    expect(screen.queryByLabelText('Answer for Deposit how')).toBeNull();                                // no text box while an entry is chosen
-    expect(screen.getAllByText('Open entry ↗').length).toBe(2);
-    const sel = screen.getByLabelText('Answer from the Knowledge base for Deposit how', { selector: 'select' }) as HTMLSelectElement;
-    fireEvent.change(sel, { target: { value: '' } });                                                      // back to typing the answer here
     expect(await screen.findByLabelText('Answer for Deposit how')).toBeTruthy();
-    await waitFor(() => expect(calls.some((c) => c.path === '/api/admin/pairing/pairs' && (c.body as { pairs: { entry: string | null }[] }).pairs[0].entry === null)).toBe(true));
+    fireEvent.click(screen.getAllByRole('button', { name: '+ Add row' })[0]);
+    const second = await screen.findByLabelText('Answer row 2 for Deposit how');
+    fireEvent.change(second, { target: { value: 'Second line.' } });
+    await waitFor(() => expect(calls.some((c) => c.path === '/api/admin/pairing/pairs' && (c.body as { pairs: { answer: string }[] }).pairs[0].answer === 'First line.\n\nSecond line.')).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove row 2' }));
+    await waitFor(() => expect(screen.queryByLabelText('Answer row 2 for Deposit how')).toBeNull());
+    expect(screen.getByText(/still uses the Knowledge base entry/)).toBeTruthy();                           // the old pair that points to an entry
+    fireEvent.click(screen.getByRole('button', { name: 'Use my own text rows' }));
+    expect(((await screen.findByLabelText('Answer for Deposit off')) as HTMLTextAreaElement).value).toBe('Go to Wallet and pick a bank.');     // the entry's text is copied in
   });
 });

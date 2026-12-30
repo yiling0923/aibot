@@ -83,6 +83,12 @@ export default function Pairing() {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const mine = pairs.filter((x) => x.keyword === sel);
+  /** The answer is one text; its rows are separated by a blank line (the bot sends them together, one after the other). */
+  const rowsOf = (a: string) => (a === '' ? [''] : a.split('\n\n'));
+  const putRows = (key: string, rows: string[]) => edit((l) => l.map((y) => (y.key === key ? { ...y, answer: rows.length === 1 && rows[0] === '' ? '' : rows.join('\n\n') } : y)));
+  const setRow = (key: string, i: number, v: string) => { const x = pairs.find((y) => y.key === key); if (x) putRows(key, rowsOf(x.answer).map((r, j) => (j === i ? v.replace(/\n\s*\n/g, '\n') : r))); };
+  const addRow = (key: string) => { const x = pairs.find((y) => y.key === key); if (x) putRows(key, [...rowsOf(x.answer), '']); };
+  const dropRow = (key: string, i: number) => { const x = pairs.find((y) => y.key === key); if (x) putRows(key, rowsOf(x.answer).filter((_, j) => j !== i)); };
   const nav = useNavigate();
   const kbs = p.draft.kb.filter((e) => e.merchant === merchant);
   const entryOf = (x: Pair) => (x.entry ? kbs.find((e) => e.intent_key === x.entry) ?? null : null);
@@ -260,19 +266,18 @@ export default function Pairing() {
                     </div>
                     <div className="arr">➜</div>
                     <div><div className="elabel">{t('Bot answers')}</div>
-                      <div className="entstack">
-                        <div className="entrow">
-                          <Select className="entsel" aria-label={t('Answer from the Knowledge base for {n}', { n: nameOf(x) })} searchPlaceholder={t('Search entries…')} value={x.entry ?? ''} onChange={(e) => edit((l) => l.map((y) => (y.key === x.key ? { ...y, entry: e.target.value || null } : y)))}>
-                            <option value="">{t('Write the answer here')}</option>
-                            {kbs.map((e) => <option key={e.id} value={e.intent_key} data-sub={e.status !== 'live' ? t('off') : textOfEntry(e).slice(0, 60)}>{e.intent_key}</option>)}
-                            {x.entry && !entryOf(x) ? <option value={x.entry}>{x.entry}</option> : null}
-                          </Select>
-                          {entryOf(x) ? <button type="button" className="entopen" onClick={() => nav('/admin/kb', { state: { open: x.entry } })}>{t('Open entry')} ↗</button> : null}</div>
-                        {x.entry
-                          ? <>
-                              {entryOf(x) && textOfEntry(entryOf(x)) ? <div className="entans">{textOfEntry(entryOf(x))}</div> : null}
-                              {entryProblem(x) ? <div className="entwarn" role="status">{entryProblem(x)}</div> : <div className="sub">{t("The bot uses this entry's answer, in the customer's language.")}</div>}</>
-                          : <textarea className={'ans' + (x.answer ? ' has' : '')} aria-label={t('Answer for {n}', { n: nameOf(x) })} placeholder={t('Write the answer')} value={x.answer} rows={3} onChange={(e) => edit((l) => l.map((y) => (y.key === x.key ? { ...y, answer: e.target.value } : y)))} />}</div></div>
+                      {x.entry
+                        ? <div className="entstack">
+                            <div className="sub">{t('This pair still uses the Knowledge base entry “{k}”.', { k: x.entry })}</div>
+                            {entryOf(x) && textOfEntry(entryOf(x)) ? <div className="entans">{textOfEntry(entryOf(x))}</div> : null}
+                            {entryProblem(x) ? <div className="entwarn" role="status">{entryProblem(x)}</div> : null}
+                            <button type="button" className="btn sm entbtn" onClick={() => edit((l) => l.map((y) => (y.key === x.key ? { ...y, entry: null, answer: y.answer || textOfEntry(entryOf(y)) } : y)))}>{t('Use my own text rows')}</button></div>
+                        : <div className="entstack">
+                            {rowsOf(x.answer).map((r, i, all) => (
+                              <div className="arow" key={i}>
+                                <textarea className={'ans' + (r ? ' has' : '')} aria-label={all.length > 1 ? t('Answer row {n} for {k}', { n: i + 1, k: nameOf(x) }) : t('Answer for {n}', { n: nameOf(x) })} placeholder={t('Write the answer')} value={r} rows={2} onChange={(e) => setRow(x.key, i, e.target.value)} />
+                                {all.length > 1 ? <button type="button" className="ico" title={t('Remove row')} aria-label={t('Remove row {n}', { n: i + 1 })} onClick={() => dropRow(x.key, i)}>×</button> : null}</div>))}
+                            <button type="button" className="btn sm entbtn" onClick={() => addRow(x.key)}>{t('+ Add row')}</button></div>}</div>
                   </div>
                 </div>
               ))}
