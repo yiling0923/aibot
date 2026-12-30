@@ -23,7 +23,7 @@ const TOUR: TourStep[] = [
   { title: '2 · Look At What Customers Say', text: 'These are real customer sentences. The main keyword is in blue. Next you will learn to move them into pairs.', target: ['[data-tour="sentences"]'] },
   { title: '3 · Pick Several Sentences', text: 'Click one sentence. Hold Ctrl and click more to add them (Cmd on a Mac). Hold Shift and click to pick a whole range. Press Esc to clear.', target: ['[data-tour="sentences"]'], demo: 'pick', corner: true },
   { title: '4 · Drag And Drop Into A Pair', text: 'Drag one of the picked sentences. All picked sentences move together. Drop them on a pair, or on “New Pair” to start a new one.', target: ['[data-tour="sentences"]', '[data-testid="pair"]', '.pairing .newp'], demo: 'drag', corner: true },
-  { title: '5 · Make A Pair With Sub Keywords', text: 'A pair is the main keyword plus extra words, like “deposit + how”. The sentence must have all of them to match.', target: ['.pairing .pc .in2'] },
+  { title: '5 · Make A Pair With Sub Keywords', text: 'A pair is the main keyword plus extra words, like “deposit + how”. Drag a sub keyword to the front or back of the main keyword to say where it must be.', target: ['.pairing .pc .in2'] },
   { title: '6 · Write The Bot Answer', text: 'Type what the bot should say. Press “+ Add Row” to add more lines. The bot sends all rows together.', target: ['.pairing .pc .entstack'] },
   { title: '7 · Start A New Pair', text: 'Drop a sentence here and a new pair is made for you, with the main keyword already inside.', target: ['.pairing .newp'] },
   { title: '8 · Test Before You Save', text: 'Type a customer sentence and press Check. You will see which pair fits and what the bot would answer.', target: ['.pairing .ptry'] },
@@ -147,18 +147,26 @@ export default function Pairing() {
     const w = subText.trim().toLowerCase(); setSubKey(''); setSubText(''); if (!w) return;
     edit((l) => l.map((x) => (x.key === key && !x.words.some((z) => wordOf(z).text === w) && x.keyword !== w ? { ...x, words: [...x.words, w] } : x)));
   };
-  const setPos = (key: string, w: string, pos: string) => edit((l) => l.map((y) => (y.key === key ? { ...y, words: y.words.map((z) => (z === w ? (pos === 'before' ? '<' : pos === 'after' ? '>' : '') + wordOf(z).text : z)) } : y)));
-  const [posOpen, setPosOpen] = useState('');
-  const POS = [['any', 'Anywhere', 'The word can be on either side of the main keyword'], ['before', 'Before the main keyword', 'Like “how to” deposit'], ['after', 'After the main keyword', 'Like deposit “how”']] as const;
-  const subChip = (x: Pair, w: string) => { const { text, pos } = wordOf(w), id = x.key + '|' + w; return (
-    <span key={w} className="plus-w"><span className="plus">+</span><span className={'chip subc' + (pos !== 'any' ? ' placed' : '')}>
-      <button type="button" className="posbtn" aria-label={t('Where is {w}', { w: text })} aria-haspopup="menu" aria-expanded={posOpen === id} title={t('Where this word must be, compared with the main keyword')} onClick={() => setPosOpen(posOpen === id ? '' : id)}>
-        <span className="pw">{text}</span>{pos !== 'any' ? <em>{t(pos)}</em> : null}<i aria-hidden="true">▾</i></button>
+  // A sub keyword is dragged to the left or right of the main keyword (or next to another sub keyword). "<" = before the main keyword, ">" = after it.
+  const [dragSub, setDragSub] = useState<{ key: string; w: string } | null>(null);
+  const [subHot, setSubHot] = useState('');
+  const moveSub = (key: string, w: string, target: string, right: boolean) => edit((l) => l.map((y) => {
+    if (y.key !== key) return y;
+    const rest = y.words.filter((z) => z !== w); const text = wordOf(w).text;
+    if (target === '*main') { const at = rest.findIndex((z) => z[0] !== '<'); const i = at < 0 ? rest.length : at; return { ...y, words: [...rest.slice(0, i), (right ? '>' : '<') + text, ...rest.slice(i)] }; }
+    const ti = rest.indexOf(target); if (ti < 0) return y;
+    return { ...y, words: [...rest.slice(0, ti + (right ? 1 : 0)), (target[0] === '<' ? '<' : '>') + text, ...rest.slice(ti + (right ? 1 : 0))] };
+  }));
+  const dropProps = (x: Pair, target: string) => ({
+    onDragOver: (e: React.DragEvent) => { if (!dragSub || dragSub.key !== x.key || dragSub.w === target) return; e.preventDefault(); e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setSubHot(x.key + '|' + target + (e.clientX >= r.left + r.width / 2 ? ':r' : ':l')); },
+    onDragLeave: () => setSubHot(''),
+    onDrop: (e: React.DragEvent) => { if (!dragSub || dragSub.key !== x.key || dragSub.w === target) return; e.preventDefault(); e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); moveSub(x.key, dragSub.w, target, e.clientX >= r.left + r.width / 2); setDragSub(null); setSubHot(''); },
+  });
+  const hotOf = (x: Pair, target: string) => (subHot.startsWith(x.key + '|' + target + ':') ? (subHot.endsWith(':r') ? ' hotr' : ' hotl') : '');
+  const subChip = (x: Pair, w: string) => { const { text } = wordOf(w); return (
+    <span key={w} className={'plus-w' + hotOf(x, w)} {...dropProps(x, w)}><span className="plus">+</span><span className="chip subc" draggable title={t('Drag it before or after the main keyword')} onDragStart={(e) => { e.dataTransfer?.setData?.('text/plain', text); setDragSub({ key: x.key, w }); }} onDragEnd={() => { setDragSub(null); setSubHot(''); }}>
+      <span className="pw" aria-label={t('Sub keyword {w}', { w: text })}>{text}</span>
       <button type="button" className="x" aria-label={t('Remove {w}', { w: text })} onClick={() => edit((l) => l.map((y) => (y.key === x.key ? { ...y, words: y.words.filter((z) => z !== w) } : y)))}>×</button>
-      {posOpen === id ? <><span className="posshade" onClick={() => setPosOpen('')} />
-        <span className="posmenu" role="menu">{POS.map(([v, label, hint]) => (
-          <button key={v} type="button" role="menuitemradio" aria-checked={pos === v} className={pos === v ? 'on' : ''} onClick={() => { setPos(x.key, w, v); setPosOpen(''); }}>
-            <b>{t(label)}</b><small>{t(hint)}</small></button>))}</span></> : null}
     </span></span>); };
   const dragSentence = (e: React.DragEvent, text: string) => {
     const many = pickedNow.includes(text) && pickedNow.length > 1 ? pickedNow : null;
@@ -283,7 +291,7 @@ export default function Pairing() {
                     <div><div className="elabel">{t('Customer says')}</div>
                       <div className="in2">
                         {x.words.filter((w) => w[0] === '<').map((w) => subChip(x, w))}
-                        <span className="chip kwmain">{x.keyword} 🔒</span>
+                        <span className={'chip kwmain' + hotOf(x, '*main')} {...dropProps(x, '*main')}>{x.keyword} 🔒</span>
                         {x.words.filter((w) => w[0] !== '<').map((w) => subChip(x, w))}
                         {subKey === x.key
                           ? <input className="subin" autoFocus aria-label={t('Sub keyword')} placeholder={t('type a word')} value={subText} onChange={(e) => setSubText(e.target.value)} onBlur={() => addSub(x.key)} onKeyDown={(e) => { if (e.key === 'Enter') addSub(x.key); if (e.key === 'Escape') { setSubKey(''); setSubText(''); } }} />

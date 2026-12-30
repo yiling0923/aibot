@@ -59,7 +59,9 @@ describe('Keyword pairing page', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Sub keyword' }));
     const input = screen.getByLabelText('Sub keyword'); fireEvent.change(input, { target: { value: 'How' } }); fireEvent.keyDown(input, { key: 'Enter' });
     expect(card.textContent).toContain('how');
-    fireEvent.click(screen.getByLabelText('Where is how')); fireEvent.click(screen.getByRole('menuitemradio', { name: /Before the main keyword/ }));                      // the sub keyword must stand before the main keyword
+    const chipHow = card.querySelector('.chip.subc')!; const main = card.querySelector('.chip.kwmain')!;                                                  // drag the sub keyword to the front of the main keyword: no drop-down
+    expect(screen.queryByLabelText('Where is how')).toBeNull();
+    fireEvent.dragStart(chipHow, { dataTransfer: { setData() {} } }); fireEvent.dragOver(main, { clientX: -1 }); fireEvent.drop(main, { clientX: -1 }); fireEvent.dragEnd(chipHow);
     await waitFor(() => expect(card.textContent).toMatch(/how.*deposit/i));
     fireEvent.drop(screen.getByText(/New pair: drop a sentence here/).closest('.newp')!, dt('how to deposit 100 sgd?'));     // the same sentence in a second pair
     expect((await screen.findAllByTestId('pair')).length).toBe(2);

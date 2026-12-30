@@ -1428,7 +1428,7 @@ export const ZH: Record<string, string> = {
   '4 · Drag And Drop Into A Pair': '4 · 拖放到配对',
   'Drag one of the picked sentences. All picked sentences move together. Drop them on a pair, or on “New Pair” to start a new one.': '拖动其中一个已选的句子，所有已选句子会一起移动。放到某个配对上，或放到“新配对”来新建一个。',
   '5 · Make A Pair With Sub Keywords': '5 · 用副关键词组成配对',
-  'A pair is the main keyword plus extra words, like “deposit + how”. The sentence must have all of them to match.': '配对 = 主关键词 + 额外的词，例如“deposit + how”。句子必须包含全部这些词才算匹配。',
+  'A pair is the main keyword plus extra words, like “deposit + how”. Drag a sub keyword to the front or back of the main keyword to say where it must be.': '配对 = 主关键词 + 额外的词，例如“deposit + how”。把副关键词拖到主关键词的前面或后面，可设定它必须出现的位置。',
   '6 · Write The Bot Answer': '6 · 写机器人的答案',
   'Type what the bot should say. Press “+ Add Row” to add more lines. The bot sends all rows together.': '输入机器人要说的话。按“+ 添加一行”可加更多行。机器人会把所有行一起发送。',
   '7 · Start A New Pair': '7 · 新建配对',
@@ -1438,4 +1438,6 @@ export const ZH: Record<string, string> = {
   '9 · Save': '9 · 保存',
   'Press Save to make the pairs live. The bot uses them straight away. You can open this tour again any time with “Help?”.': '按“保存”让配对生效，机器人会立即使用。你可以随时用“帮助？”再次打开这个指引。',
   'Help?': '帮助？',
+  'Drag it before or after the main keyword': '可拖到主关键词的前面或后面',
+  'Sub keyword {w}': '副关键词 {w}',
 };

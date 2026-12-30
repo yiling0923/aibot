@@ -246,3 +246,9 @@
 .pairing .psplit:hover:before,.pairing .psplit:focus-visible:before{background:var(--accent,#2563eb)}
 .pairing .psplit:focus-visible{outline:none}
 @media (max-width:900px){.pairing .psplit{display:none}.pairing .pboard{grid-template-columns:1fr!important}}
+
+/* sub keywords are dragged before or after the main keyword: no drop-down */
+.pairing .chip.subc{cursor:grab}.pairing .chip.subc:active{cursor:grabbing}
+.pairing .chip .pw{padding:0}
+.pairing .plus-w.hotl .chip,.pairing .chip.kwmain.hotl{box-shadow:-4px 0 0 0 #2563eb}
+.pairing .plus-w.hotr .chip,.pairing .chip.kwmain.hotr{box-shadow:4px 0 0 0 #2563eb}
