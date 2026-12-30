@@ -1190,3 +1190,23 @@ details.moreopt{background:none;padding:0}
 .tour-ghost{position:fixed;display:none;background:#2563eb;color:#fff;font-weight:700;font-size:13px;border-radius:9px;padding:6px 12px;box-shadow:0 8px 24px rgba(37,99,235,.45);pointer-events:none;transition:left .9s ease,top .9s ease;z-index:1}
 .tour-hint{position:fixed;display:none;background:#16233a;color:#fff;border-radius:8px;padding:5px 10px;font-weight:700;font-size:12px;pointer-events:none;transition:left .8s ease,top .8s ease;z-index:3;white-space:nowrap}
 .srow2.tour-pick,.tour-pick{background:#eaf1ff!important;border-color:#2563eb!important;box-shadow:0 0 0 2px #bfd4fb}
+/* Keywords page: clearer borders, even padding, tidy table */
+.kwpage .card{border:1px solid #8493aa}
+.kwpage .kwrest2,.kwpage .kwother2{padding:16px 20px}
+.kwpage .kwdh{padding:16px 20px 10px}.kwpage .kwcol2{padding:12px 20px 14px;border-right:1px solid #aab5c6}
+.kwpage .kwkey{padding:6px 20px 14px}
+.kwpage .kwcols2{border-top:1px solid #aab5c6}
+.kwpage .kwchip,.kwpage .kwchip.zero{border:1px solid #8493aa}
+.kwpage .kwchip.zero{border-style:solid;background:var(--surface2)}
+.kwpage .kwitem{border-color:#c3cbd8}.kwpage .kwitem.on{border-color:var(--accent)}
+.kwpage .kwitem.kwsp{border-color:#8493aa}
+.kwpage .kwwt{table-layout:fixed}.kwpage .kwwt th:nth-child(1){width:26%}.kwpage .kwwt th:nth-child(2){width:34%}.kwpage .kwwt th:nth-child(3){width:20%}
+.kwpage .kwwt th{border-bottom:1px solid #8493aa}.kwpage .kwwt td{border-bottom:1px solid #c3cbd8}
+.kwpage .kwr2 .kwbar{background:#dbe3ef}
+.kwpage .kwbar2{border-color:#8493aa}
+.main .kwpage .card.kwrest2,.main .kwpage .card.kwother2{padding:16px 20px}
+.main .kwpage .card.kwtopic{padding:0}
+.main .kwpage .card.kwlist{padding:8px}
+.main .kwpage .card.kwbar2{padding:10px 14px}
+.kwpage .kwcol2:first-child{padding-left:20px}
+.kwpage .kwcol2:last-child{border-right:0}

@@ -61,9 +61,10 @@ export default function Keywords() {
   const cur = pick === '__rest' || pick === '__other' ? pick : byTopic.some((x) => x.tp === pick) ? pick : byTopic[0]?.tp ?? (rest.length ? '__rest' : other.length ? '__other' : '');
   const agoOf = (ts?: number) => { if (!ts) return '—'; const m = Math.max(0, Math.round((Date.now() - ts) / 60000)); return m < 2 ? T('just now') : m < 90 ? T('{n} min ago', { n: m }) : m < 2880 ? T('{n} hours ago', { n: Math.round(m / 60) }) : T('{n} days ago', { n: Math.round(m / 1440) }); };
   const link = (w: string, isNew?: boolean): ReactNode => <span className="kwlink" role="button" tabIndex={0} onClick={() => setDrawer(w)} onKeyDown={(e) => { if (e.key === 'Enter') setDrawer(w); }}>{isNew ? <Pill c="info">{T('New')}</Pill> : null} {w}</span>;
+  const hasEx = rest.some((r) => !!r.h);
   const waiting = (all: boolean) => (rest.length > 0 && <div className="card kwrest2"><div className="kwwh"><h3>{T(tab === 'ignored' ? 'Ignored words' : 'Waiting for a keyword')} · {rest.length}</h3><span className="sub">{T(tab === 'ignored' ? 'Words left out on purpose.' : 'Most typed first. The bot does not know these words yet.')}</span></div>
-    <table className="kwwt"><thead><tr><th>{T('Word')}</th><th>{T('Times heard')}</th><th>{T('Last heard')}</th><th>{T('Example chat')}</th></tr></thead><tbody>
-      {(all ? restSorted : restShown).map((r) => <tr key={r.w}><td>{link(r.w, r.isNew)}</td><td><span className="kwr2"><span className="kwbar"><i style={{ width: Math.max(6, Math.round((r.n * 100) / restMax)) + '%' }} /></span><b>{r.n}</b></span></td><td className="sub">{agoOf(r.lastTs)}</td><td className="sub kwex">{r.h ? '“' + r.h + '”' : '—'}</td></tr>)}</tbody></table>
+    <table className="kwwt"><thead><tr><th>{T('Word')}</th><th>{T('Times heard')}</th><th>{T('Last heard')}</th>{hasEx && <th>{T('Example chat')}</th>}</tr></thead><tbody>
+      {(all ? restSorted : restShown).map((r) => <tr key={r.w}><td>{link(r.w, r.isNew)}</td><td><span className="kwr2"><span className="kwbar"><i style={{ width: Math.max(6, Math.round((r.n * 100) / restMax)) + '%' }} /></span><b>{r.n}</b></span></td><td className="sub">{agoOf(r.lastTs)}</td>{hasEx && <td className="sub kwex">{r.h ? '“' + r.h + '”' : '—'}</td>}</tr>)}</tbody></table>
     {!all && restSorted.length > 7 && <button type="button" className="kwmore" onClick={() => setAllRest(!allRest)}>{allRest ? T('Show fewer') : T('Show all {n}', { n: restSorted.length })}</button>}</div>);
   const sel = byTopic.find((x) => x.tp === cur);
 
@@ -95,7 +96,7 @@ export default function Keywords() {
             const groups = groupKeywords(tp, rows.filter((x) => x !== main).map((x) => ({ variant: x.r.w, language: x.t!.language, kind: x.t!.kind, row: x.r })));
             const total = rows.reduce((n, x) => n + x.r.n, 0);
             return <div className="card kwtopic" key={tp}>
-              <div className="kwdh"><b className="kwname2"><span aria-hidden="true">◆</span> {tp}</b><span className="sub">{total} {T('times heard')}{main ? ' · ' + T('main word heard {n} times', { n: main.r.n }) : ''}</span></div>
+              <div className="kwdh"><b className="kwname2"><span aria-hidden="true">◆</span> {tp}</b><span className="sub">{total} {T('times heard')}{main && main.r.n > 0 ? ' · ' + T('main word heard {n} times', { n: main.r.n }) : ''}</span></div>
               <div className="kwcols2">{KW_KINDS.map((k) => { const g = groups.find((x) => x.kind === k); const items = g ? (more.has(tp + k) || g.items.length <= FOLDK + 2 ? g.items : g.items.slice(0, FOLDK)) : [];
                 return <div className="kwcol2" key={k}><div className="kwch"><span><i className={KSHADE[k]} />{T(KW_LABEL[k])}</span><em>{g?.items.length ?? 0}</em></div>
                   {g ? <div className="kwchips">{items.map((x) => chip(x.row, k === 'lang' ? (LN[x.row.lg] ?? x.row.lg) : undefined))}</div> : <div className="sub">{T('none heard')}</div>}
