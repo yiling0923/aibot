@@ -233,3 +233,8 @@
 /* Page: left panel (keyword + customer sentences) 40%, pairs 60% */
 .pairing .pboard{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
 @media (max-width:900px){.pairing .pboard{grid-template-columns:1fr}}
+
+/* Answer rows: one line high to start, growing with the text */
+.pairing .entstack textarea.ans{min-height:36px;padding:7px 12px;field-sizing:content;resize:none}
+.pairing .entstack{gap:8px}
+.pairing .pbody>div:last-child .entstack textarea.ans{min-height:36px;flex:none}

@@ -269,7 +269,7 @@ export default function Pairing() {
                       <div className="entstack">
                             {rowsOf(x.answer).map((r, i, all) => (
                               <div className="arow" key={i}>
-                                <textarea className={'ans' + (r ? ' has' : '')} aria-label={all.length > 1 ? t('Answer row {n} for {k}', { n: i + 1, k: nameOf(x) }) : t('Answer for {n}', { n: nameOf(x) })} placeholder={t('Write the answer')} value={r} rows={2} onChange={(e) => setRow(x.key, i, e.target.value)} />
+                                <textarea className={'ans' + (r ? ' has' : '')} aria-label={all.length > 1 ? t('Answer row {n} for {k}', { n: i + 1, k: nameOf(x) }) : t('Answer for {n}', { n: nameOf(x) })} placeholder={t('Write the answer')} value={r} rows={1} onChange={(e) => setRow(x.key, i, e.target.value)} />
                                 {all.length > 1 ? <button type="button" className="ico" title={t('Remove row')} aria-label={t('Remove row {n}', { n: i + 1 })} onClick={() => dropRow(x.key, i)}>×</button> : null}</div>))}
                             <button type="button" className="btn sm entbtn" onClick={() => addRow(x.key)}>{t('+ Add row')}</button></div></div>
                   </div>
