@@ -229,3 +229,7 @@
 .pairing .entstack textarea.ans{border:1px solid #8493aa;background:#fff;border-radius:9px;padding:8px 12px;font-size:13px;line-height:1.45;min-height:56px;resize:vertical}
 .pairing .entstack textarea.ans:focus{border-color:var(--accent);outline:none}
 .pairing .arow .ico{margin-top:6px}
+
+/* Page: left panel (keyword + customer sentences) 40%, pairs 60% */
+.pairing .pboard{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+@media (max-width:900px){.pairing .pboard{grid-template-columns:1fr}}
