@@ -1210,3 +1210,7 @@ details.moreopt{background:none;padding:0}
 .main .kwpage .card.kwbar2{padding:10px 14px}
 .kwpage .kwcol2:first-child{padding-left:20px}
 .kwpage .kwcol2:last-child{border-right:0}
+/* Keywords page: the outside card borders are light */
+.kwpage .card,.kwpage .kwbar2,.main .kwpage .card{border-color:#d5dce8}
+.kwpage .kwitem,.kwpage .kwitem.kwsp{border-color:#d5dce8}.kwpage .kwitem.on,.kwpage .kwitem.kwsp.on{border-color:var(--accent)}
+.kwpage .kwcols2{border-top-color:#d5dce8}.kwpage .kwcol2{border-right-color:#d5dce8}
