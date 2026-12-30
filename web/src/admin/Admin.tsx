@@ -27,14 +27,14 @@ import { Select } from './Select';
 
 /** On this branch the menu keeps only what keyword pairing needs. The other pages are still in the code (and on main); they are just not in the menu. */
 const NAV_GROUPS: [string, [string, string][]][] = [
-  ['Workspace', [['pair', 'Keyword pairing'], ['kb', 'Knowledge base']]],
+  ['Workspace', [['store', 'Keywords'], ['pair', 'Keyword pairing'], ['kb', 'Knowledge base']]],
   ['Chat', [['lchat', 'LiveChat test']]],
   ['Merchant', [['set', 'Merchant settings']]],
   ['Platform', [['users', 'Merchants & logins'], ['audit', 'Audit log']]],
 ];
 
 /** Pages of this branch: Save is the only button and it goes live at once, so no Publish button or draft banner. */
-const SAVES_AT_ONCE = new Set(['pair', 'lchat', 'set', 'users', 'merchants', 'audit', 'kb']);
+const SAVES_AT_ONCE = new Set(['pair', 'store', 'lchat', 'set', 'users', 'merchants', 'audit', 'kb']);
 
 /** The menu section a page belongs to (shown as the small label above its title). */
 const groupOf = (view: string) => NAV_GROUPS.find(([, items]) => items.some(([k]) => k === view || (k === 'users' && view === 'merchants')))?.[0];
