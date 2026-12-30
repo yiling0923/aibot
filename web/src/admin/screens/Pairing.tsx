@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api';
 import { usePanel } from '../store';
 import { useT } from '../i18n';
@@ -89,14 +88,15 @@ export default function Pairing() {
   const setRow = (key: string, i: number, v: string) => { const x = pairs.find((y) => y.key === key); if (x) putRows(key, rowsOf(x.answer).map((r, j) => (j === i ? v.replace(/\n\s*\n/g, '\n') : r))); };
   const addRow = (key: string) => { const x = pairs.find((y) => y.key === key); if (x) putRows(key, [...rowsOf(x.answer), '']); };
   const dropRow = (key: string, i: number) => { const x = pairs.find((y) => y.key === key); if (x) putRows(key, rowsOf(x.answer).filter((_, j) => j !== i)); };
-  const nav = useNavigate();
+  // Answers are typed by hand. A pair made earlier with a Knowledge base entry gets that entry's text as its own rows (once), then stops using the entry.
   const kbs = p.draft.kb.filter((e) => e.merchant === merchant);
-  const entryOf = (x: Pair) => (x.entry ? kbs.find((e) => e.intent_key === x.entry) ?? null : null);
-  const textOfEntry = (e: (typeof kbs)[number] | null) => { const tr = (e?.translations ?? {}) as Record<string, { answer_text?: string }>; return (tr.en?.answer_text || Object.values(tr).find((v) => v?.answer_text)?.answer_text || '').trim(); };
-  const usable = (e: (typeof kbs)[number] | null) => !!e && e.status === 'live' && !!textOfEntry(e) && !/^\s*TO WRITE:/i.test(textOfEntry(e));
-  /** The pair has an answer the bot can use: the entry is live and has text, or (no entry) the text typed in the pair. */
-  const hasAnswer = (x: Pair) => (x.entry ? usable(entryOf(x)) : !!x.answer.trim());
-  const entryProblem = (x: Pair) => { if (!x.entry) return ''; const e = entryOf(x); return !e ? t('This entry no longer exists, so the bot skips this pair.') : e.status !== 'live' ? t('This entry is off, so the bot skips this pair. Switch it on in the Knowledge base.') : usable(e) ? '' : t('This entry has no answer yet, so the bot skips this pair.'); };
+  const textOfEntry = (k: string) => { const tr = (kbs.find((e) => e.intent_key === k)?.translations ?? {}) as Record<string, { answer_text?: string }>; return (tr.en?.answer_text || Object.values(tr).find((v) => v?.answer_text)?.answer_text || '').trim(); };
+  useEffect(() => {
+    if (!kbs.length || !pairs.some((x) => x.entry)) return;
+    edit((l) => l.map((y) => (y.entry ? { ...y, entry: null, answer: y.answer || (/^\s*TO WRITE:/i.test(textOfEntry(y.entry)) ? '' : textOfEntry(y.entry)) } : y)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pairs, kbs.length]);
+  const hasAnswer = (x: Pair) => !!x.answer.trim();
   const row = d?.keywords.find((k) => k.keyword === sel);
   const terms = [sel, ...(row?.spellings ?? [])];
   const paired = new Set(pairs.flatMap((x) => x.sentences)); const free = sents.filter((x) => !paired.has(x.text));
@@ -266,18 +266,12 @@ export default function Pairing() {
                     </div>
                     <div className="arr">➜</div>
                     <div><div className="elabel">{t('Bot answers')}</div>
-                      {x.entry
-                        ? <div className="entstack">
-                            <div className="sub">{t('This pair still uses the Knowledge base entry “{k}”.', { k: x.entry })}</div>
-                            {entryOf(x) && textOfEntry(entryOf(x)) ? <div className="entans">{textOfEntry(entryOf(x))}</div> : null}
-                            {entryProblem(x) ? <div className="entwarn" role="status">{entryProblem(x)}</div> : null}
-                            <button type="button" className="btn sm entbtn" onClick={() => edit((l) => l.map((y) => (y.key === x.key ? { ...y, entry: null, answer: y.answer || textOfEntry(entryOf(y)) } : y)))}>{t('Use my own text rows')}</button></div>
-                        : <div className="entstack">
+                      <div className="entstack">
                             {rowsOf(x.answer).map((r, i, all) => (
                               <div className="arow" key={i}>
                                 <textarea className={'ans' + (r ? ' has' : '')} aria-label={all.length > 1 ? t('Answer row {n} for {k}', { n: i + 1, k: nameOf(x) }) : t('Answer for {n}', { n: nameOf(x) })} placeholder={t('Write the answer')} value={r} rows={2} onChange={(e) => setRow(x.key, i, e.target.value)} />
                                 {all.length > 1 ? <button type="button" className="ico" title={t('Remove row')} aria-label={t('Remove row {n}', { n: i + 1 })} onClick={() => dropRow(x.key, i)}>×</button> : null}</div>))}
-                            <button type="button" className="btn sm entbtn" onClick={() => addRow(x.key)}>{t('+ Add row')}</button></div>}</div>
+                            <button type="button" className="btn sm entbtn" onClick={() => addRow(x.key)}>{t('+ Add row')}</button></div></div>
                   </div>
                 </div>
               ))}

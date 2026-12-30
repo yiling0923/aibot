@@ -118,7 +118,7 @@ describe('Keyword pairing page', () => {
     await waitFor(() => expect(screen.queryByText(/The bot is silent for this merchant/)).toBeNull());
   });
 
-  it('the answer is text rows: + Add row adds a row, × removes it, and the rows are saved as one answer; an old pair that uses an entry can be turned into text rows', async () => {
+  it('the answer is typed by hand as text rows: + Add row adds a row, × removes it, and the rows are saved as one answer; an old pair that used an entry gets the entry text as rows', async () => {
     page = PAGE({ pairs: [{ id: 5, keyword: 'deposit', name: 'Deposit how', words: ['how'], answer: 'First line.', sentences: ['how to deposit'], entry: null }, { id: 6, keyword: 'deposit', name: 'Deposit off', words: ['off'], answer: '', sentences: [], entry: 'dep_how' }] });
     view();
     expect(await screen.findByLabelText('Answer for Deposit how')).toBeTruthy();
@@ -128,8 +128,7 @@ describe('Keyword pairing page', () => {
     await waitFor(() => expect(calls.some((c) => c.path === '/api/admin/pairing/pairs' && (c.body as { pairs: { answer: string }[] }).pairs[0].answer === 'First line.\n\nSecond line.')).toBe(true));
     fireEvent.click(screen.getByRole('button', { name: 'Remove row 2' }));
     await waitFor(() => expect(screen.queryByLabelText('Answer row 2 for Deposit how')).toBeNull());
-    expect(screen.getByText(/still uses the Knowledge base entry/)).toBeTruthy();                           // the old pair that points to an entry
-    fireEvent.click(screen.getByRole('button', { name: 'Use my own text rows' }));
-    expect(((await screen.findByLabelText('Answer for Deposit off')) as HTMLTextAreaElement).value).toBe('Go to Wallet and pick a bank.');     // the entry's text is copied in
+    expect(((await screen.findByLabelText('Answer for Deposit off')) as HTMLTextAreaElement).value).toBe('Go to Wallet and pick a bank.');     // an old pair that used an entry gets the entry's text as its own row
+    expect(screen.queryByText(/Knowledge base entry/)).toBeNull();
   });
 });

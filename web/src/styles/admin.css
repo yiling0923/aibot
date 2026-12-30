@@ -1142,6 +1142,6 @@ details.moreopt{background:none;padding:0}
 .nsel-none{font-size:1em;padding:8px 10px}
 .nsel-pop{padding:5px;border-radius:12px}
 
-/* Knowledge base: small tag under the entry name, how many Keyword pairing pairs use the entry */
-.kbgrid .pairtag{margin-left:8px;border:1px solid #c5d6f7;background:var(--info,#eaf1ff);color:var(--accent,#2563eb);border-radius:99px;padding:0 8px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;line-height:1.6}
-.kbgrid .pairtag:hover{background:#dbe7ff}
+/* Labels are shown in Title Case: menu, page and section titles, tabs, buttons, table headers. Only the look changes; your own data (entry names, keywords, answers) stays as typed. */
+.nav .grp button>span:not(.cnt),.pagetitle,.ptitle h1,.pairing h3,.card>h2,.card h3,[role=tab],.btn:not(.gnname),.kbfilt button:not(.gnname),.th-cap,thead th,.merchtop,.tabs button{text-transform:capitalize}
+.gnname,.gnrow .gnname,.kw,.chip,.kwmain,.sent2,.ssearch,textarea,input{text-transform:none}
