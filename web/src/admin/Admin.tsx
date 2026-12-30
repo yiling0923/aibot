@@ -116,7 +116,6 @@ function Shell() {
               {showWhat ? <ul className="pubbar-list">{p.changes.map((c, i) => <li key={i}>{tChange(lang, c)}</li>)}</ul> : null}
             </div>
           ) : null}
-          {view !== 'pair' && groupOf(view) ? <div className="eyebrow">{t(groupOf(view)!)}</div> : null}
           <Routes>
             <Route index element={<Navigate to="pair" replace />} />
             <Route path="kb" element={<Kb />} />
