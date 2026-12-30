@@ -1398,4 +1398,12 @@ export const ZH: Record<string, string> = {
   'Answer row {n} for {k}': '{k} 的答案第 {n} 行',
   'Remove row {n}': '删除第 {n} 行',
   'Drag to change the width': '拖动可调整宽度',
+  'Waiting for a keyword': '等待关键词',
+  'Last heard': '最近听到',
+  'Example chat': '示例对话',
+  'Main keywords': '主关键词',
+  'heard': '次',
+  'Bar shades:': '条形颜色深浅：',
+  'main word heard {n} times': '主词本身听到 {n} 次',
+  'Word': '词',
 };

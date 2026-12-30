@@ -1393,7 +1393,7 @@ describe('Control panel', () => {
     expect(await screen.findByText('◆ deposit')).toBeTruthy();                                   // the main keywords show at once
     expect(screen.getAllByText(/^short forms$/i).length).toBeGreaterThan(1);                        // the legend and the column: dep is a short form of deposit
     expect(screen.getAllByText(/^other languages$/i).length).toBeGreaterThan(1);                    // 充值 is Chinese
-    expect(screen.getByText(/Not under a topic yet/)).toBeTruthy();                                // xyzzy has no topic yet
+    expect(screen.getAllByText(/Waiting for a keyword/).length).toBeGreaterThan(0);                  // xyzzy has no topic yet
     expect(screen.getByText('xyzzy')).toBeTruthy();
   });
   it('Audit log: its own menu page for an admin (who, action, result, reason, address), not for staff', async () => {
