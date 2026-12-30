@@ -1397,4 +1397,5 @@ export const ZH: Record<string, string> = {
   'This pair still uses the Knowledge base entry “{k}”.': '这个配对仍在使用知识库条目“{k}”。',
   'Answer row {n} for {k}': '{k} 的答案第 {n} 行',
   'Remove row {n}': '删除第 {n} 行',
+  'Drag to change the width': '拖动可调整宽度',
 };

@@ -238,3 +238,11 @@
 .pairing .entstack textarea.ans{min-height:36px;padding:7px 12px;field-sizing:content;resize:none}
 .pairing .entstack{gap:8px}
 .pairing .pbody>div:last-child .entstack textarea.ans{min-height:36px;flex:none}
+
+/* Drag bar between the left panel and the pairs */
+.pairing .pboard{column-gap:0}
+.pairing .psplit{align-self:stretch;cursor:col-resize;position:relative;min-height:60px;touch-action:none}
+.pairing .psplit:before{content:'';position:absolute;left:4px;top:0;bottom:0;width:2px;border-radius:2px;background:transparent;transition:background .15s}
+.pairing .psplit:hover:before,.pairing .psplit:focus-visible:before{background:var(--accent,#2563eb)}
+.pairing .psplit:focus-visible{outline:none}
+@media (max-width:900px){.pairing .psplit{display:none}.pairing .pboard{grid-template-columns:1fr!important}}

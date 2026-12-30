@@ -41,6 +41,16 @@ export default function Pairing() {
   const [pairs, setPairs] = useState<Pair[]>([]); const [sel, setSel] = useState('');
   const [changed, setChanged] = useState(false);
   const [tab, setTab] = useState<'' | 'pairs' | 'conn'>(''); const [busy, setBusy] = useState<'' | 'sync' | 'publish' | 'mode'>(''); const [over, setOver] = useState(''); const [dragging, setDragging] = useState(false);
+  // The left panel and the pairs share the width: drag the bar between them (the choice is remembered on this computer).
+  const [split, setSplit] = useState<number>(() => { const n = Number(localStorage.getItem('pairSplit')); return n >= 22 && n <= 70 ? n : 40; });
+  const boardRef = useRef<HTMLDivElement>(null);
+  const startDrag = (e: React.PointerEvent) => {
+    e.preventDefault(); const el = boardRef.current; if (!el) return; const box = el.getBoundingClientRect(); let last = split;
+    const move = (ev: PointerEvent) => { last = Math.round(Math.min(70, Math.max(22, ((ev.clientX - box.left) / box.width) * 100)) * 10) / 10; setSplit(last); };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); document.body.style.userSelect = ''; localStorage.setItem('pairSplit', String(last)); };
+    document.body.style.userSelect = 'none'; window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  };
+  const nudge = (e: React.KeyboardEvent) => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); const v = Math.min(70, Math.max(22, split + (e.key === 'ArrowLeft' ? -2 : 2))); setSplit(v); localStorage.setItem('pairSplit', String(v)); };
   const [sents, setSents] = useState<{ id: number; text: string }[]>([]); const [sentTotal, setSentTotal] = useState(0); const [search, setSearch] = useState(''); const [rev, setRev] = useState(0);
   const [subKey, setSubKey] = useState(''); const [subText, setSubText] = useState('');
   const [test, setTest] = useState(''); const [said, setSaid] = useState<{ answer: string; decision: string } | null>(null); const [hit, setHit] = useState<{ draft: Match | null; live: Match | null; drafts?: Match[] } | null>(null);
@@ -219,7 +229,7 @@ export default function Pairing() {
         <div className="pcard"><div className="sub">{t('No keywords yet. Press Sync now to read them from LiveChat.')}</div></div>
       ) : (
         <>
-          <div className="pboard">
+          <div className="pboard" ref={boardRef} style={{ gridTemplateColumns: `minmax(0,${split}fr) 10px minmax(0,${100 - split}fr)` }}>
             <div className="pside">
               <div className="pcard"><label className="elabel" htmlFor="kwsel">{t('Main keyword')}</label>
                 <Select id="kwsel" className="kwsel" aria-label={t('Main keyword')} value={sel} onChange={(e) => setSel(e.target.value)}>
@@ -236,6 +246,7 @@ export default function Pairing() {
               </div>
             </div>
 
+            <div className="psplit" role="separator" aria-orientation="vertical" aria-label={t('Drag to change the width')} aria-valuenow={Math.round(split)} aria-valuemin={22} aria-valuemax={70} tabIndex={0} title={t('Drag to change the width')} onPointerDown={startDrag} onKeyDown={nudge} onDoubleClick={() => { setSplit(40); localStorage.setItem('pairSplit', '40'); }} />
             <div className="pcard pmain">
               <div className="phd"><h3>{t('Pairs for “{k}”', { k: sel })}</h3>
                 <span className="sub">{mine.length === 1 ? t('1 pair') : t('{n} pairs', { n: mine.length })} · <b className="okc">{mine.filter(hasAnswer).length} {t('with an answer')}</b></span></div>
