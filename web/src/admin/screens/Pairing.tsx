@@ -317,7 +317,6 @@ export default function Pairing() {
               ))}
               <div className={'newp' + (over === 'new' ? ' hot' : '')} onDragOver={(e) => dragOver(e, 'new')} onDragLeave={() => setOver('')} onDrop={(e) => drop(e, 'new')}>
                 {t('＋ New pair: drop a sentence here')}<div className="sub">{t('“{k}” is added as the main keyword', { k: sel })}</div></div>
-              <div className="sub">{t('Drag a sentence onto a pair, or press × to take it out. A green dot means the pair has an answer.')}</div>
             </div>
           </div>
 
