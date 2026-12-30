@@ -36,7 +36,7 @@ const PAGE = (over = {}) => ({
 const dt = (w: string) => ({ dataTransfer: { getData: () => w, setData: () => undefined, effectAllowed: '' } });
 const view = () => render(<MemoryRouter><I18nProvider><Pairing /></I18nProvider></MemoryRouter>);
 
-beforeEach(() => { calls.length = 0; page = PAGE(); toast.mockClear(); });
+beforeEach(() => { calls.length = 0; page = PAGE(); toast.mockClear(); localStorage.setItem('tourPairSeen', '1'); });
 afterEach(cleanup);
 
 describe('Keyword pairing page', () => {
@@ -130,5 +130,21 @@ describe('Keyword pairing page', () => {
     await waitFor(() => expect(screen.queryByLabelText('Answer row 2 for Deposit how')).toBeNull());
     expect(((await screen.findByLabelText('Answer for Deposit off')) as HTMLTextAreaElement).value).toBe('Go to Wallet and pick a bank.');     // an old pair that used an entry gets the entry's text as its own row
     expect(screen.queryByText(/Knowledge base entry/)).toBeNull();
+  });
+
+  it('the guided tour opens from its button, Next and Back move between steps, Skip closes it, and the first visit opens it by itself once', async () => {
+    page = PAGE({ pairs: [{ id: 5, keyword: 'deposit', name: 'Deposit how', words: ['how'], answer: 'First line.', sentences: ['how to deposit'], entry: null }] });
+    view();
+    fireEvent.click(await screen.findByRole('button', { name: /Guided tour/ }));
+    const dlg = await screen.findByRole('dialog', { name: 'Guided tour' });
+    expect(dlg.textContent).toContain('Step 1 of 10'); expect(dlg.textContent).toContain('Welcome To Keyword Pairing');
+    fireEvent.click(screen.getByRole('button', { name: 'Next' })); expect(dlg.textContent).toContain('1 · Choose A Main Keyword');
+    fireEvent.click(screen.getByRole('button', { name: 'Next' })); fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(dlg.textContent).toContain('3 · Pick Several Sentences');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' })); expect(dlg.textContent).toContain('2 · Look At What Customers Say');
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' })); expect(screen.queryByRole('dialog', { name: 'Guided tour' })).toBeNull();
+    expect(localStorage.getItem('tourPairSeen')).toBe('1');
+    cleanup(); localStorage.removeItem('tourPairSeen'); view();                                        // a first visit: it opens by itself
+    expect(await screen.findByRole('dialog', { name: 'Guided tour' }, { timeout: 3000 })).toBeTruthy();
   });
 });

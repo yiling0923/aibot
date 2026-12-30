@@ -1173,3 +1173,20 @@ details.moreopt{background:none;padding:0}
 .kwr .kwbar i,.kwr2 .kwbar i{background:var(--accent)}.kwr .kwbar{background:var(--surface2)}
 .kwex{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kwlink{color:var(--fg)}.kwwt .kwlink{color:var(--accent)}
+
+/* Guided tour: the page goes dim, one part lights up, a small box explains it */
+.tour{position:fixed;inset:0;z-index:3000}
+.tour-shade{position:fixed;inset:0}
+.tour-dim{position:fixed;inset:0;background:rgba(10,20,40,.62)}
+.tour-hole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(10,20,40,.62);border:2px solid #60a5fa;pointer-events:none;transition:left .25s ease,top .25s ease,width .25s ease,height .25s ease}
+.tour-tip{position:fixed;background:#fff;color:#17233a;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.4);padding:14px 16px;transition:left .25s ease,top .25s ease}
+.tour-tip h3{margin:0 0 4px;font-size:15px}.tour-tip p{margin:0 0 12px;color:#33425c;font-size:13px;line-height:1.45}
+.tour-step{font-size:11px;font-weight:700;color:#6a7891;letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px}
+.tour-foot{display:flex;align-items:center;gap:8px}
+.tour-dots{display:flex;gap:5px;margin-right:auto}.tour-dots i{width:7px;height:7px;border-radius:50%;background:#c9d3e2}.tour-dots i.on{background:#2563eb;width:18px;border-radius:5px}
+.tour-skip{background:none;border:0;color:#6a7891;font-weight:600;cursor:pointer;padding:6px;font:inherit;font-weight:600}
+.tour-cur{position:fixed;left:0;top:0;width:24px;height:24px;pointer-events:none;display:none;transition:left .8s ease,top .8s ease,transform .12s;z-index:2}
+.tour-cur.dn{transform:scale(.82)}
+.tour-ghost{position:fixed;display:none;background:#2563eb;color:#fff;font-weight:700;font-size:13px;border-radius:9px;padding:6px 12px;box-shadow:0 8px 24px rgba(37,99,235,.45);pointer-events:none;transition:left .9s ease,top .9s ease;z-index:1}
+.tour-hint{position:fixed;display:none;background:#16233a;color:#fff;border-radius:8px;padding:5px 10px;font-weight:700;font-size:12px;pointer-events:none;transition:left .8s ease,top .8s ease;z-index:3;white-space:nowrap}
+.srow2.tour-pick,.tour-pick{background:#eaf1ff!important;border-color:#2563eb!important;box-shadow:0 0 0 2px #bfd4fb}

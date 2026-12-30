@@ -4,6 +4,7 @@ import { usePanel } from '../store';
 import { useT } from '../i18n';
 import '../../styles/pairing.css';
 import { Select } from '../Select';
+import Tour, { type TourStep } from '../Tour';
 
 interface Pair { id?: number; key: string; keyword: string; name: string; words: string[]; answer: string; sentences: string[]; entry: string | null }
 interface KeywordRow { keyword: string; spellings: string[]; sentences: number; chats: number; customers: number }
@@ -13,6 +14,21 @@ interface Page {
   botMode?: string; syncedAt: string | null; publishedAt: string | null; livePairs: number; changed: boolean;
 }
 interface Match { name: string; words: string[]; keyword: string; answer: string | null }
+
+
+/** The guided tour of this page (Next / Back). The texts are translated by the panel's i18n. */
+const TOUR: TourStep[] = [
+  { title: 'Welcome To Keyword Pairing', text: 'This short tour shows how to teach the bot what to answer. It takes about two minutes. Use Next and Back to move.' },
+  { title: '1 · Choose A Main Keyword', text: 'Start with the main word customers use, for example “deposit”. The number is how many customer sentences were saved for it.', target: ['[data-tour="keyword"]'] },
+  { title: '2 · Look At What Customers Say', text: 'These are real customer sentences. The main keyword is in blue. Next you will learn to move them into pairs.', target: ['[data-tour="sentences"]'] },
+  { title: '3 · Pick Several Sentences', text: 'Click one sentence. Hold Ctrl and click more to add them (Cmd on a Mac). Hold Shift and click to pick a whole range. Press Esc to clear.', target: ['[data-tour="sentences"]'], demo: 'pick', corner: true },
+  { title: '4 · Drag And Drop Into A Pair', text: 'Drag one of the picked sentences. All picked sentences move together. Drop them on a pair, or on “New Pair” to start a new one.', target: ['[data-tour="sentences"]', '[data-testid="pair"]', '.pairing .newp'], demo: 'drag', corner: true },
+  { title: '5 · Make A Pair With Sub Keywords', text: 'A pair is the main keyword plus extra words, like “deposit + how”. The sentence must have all of them to match.', target: ['.pairing .pc .in2'] },
+  { title: '6 · Write The Bot Answer', text: 'Type what the bot should say. Press “+ Add Row” to add more lines. The bot sends all rows together.', target: ['.pairing .pc .entstack'] },
+  { title: '7 · Start A New Pair', text: 'Drop a sentence here and a new pair is made for you, with the main keyword already inside.', target: ['.pairing .newp'] },
+  { title: '8 · Test Before You Save', text: 'Type a customer sentence and press Check. You will see which pair fits and what the bot would answer.', target: ['.pairing .ptry'] },
+  { title: '9 · Save', text: 'Press Save to make the pairs live. The bot uses them straight away. You can open this tour again any time with “? Guided Tour”.', target: ['[data-tour="save"]'] },
+];
 
 let seq = 0;
 const newKey = () => 'p' + ++seq;
@@ -44,6 +60,9 @@ export default function Pairing() {
   // The left panel and the pairs share the width: drag the bar between them (the choice is remembered on this computer).
   const [split, setSplit] = useState<number>(() => { const n = Number(localStorage.getItem('pairSplit')); return n >= 22 && n <= 70 ? n : 40; });
   const boardRef = useRef<HTMLDivElement>(null);
+  // The guided tour opens by itself the first time this page is seen, and again from the "? Guided Tour" button.
+  const [tour, setTour] = useState(false);
+  const closeTour = () => { setTour(false); try { localStorage.setItem('tourPairSeen', '1'); } catch { /* ignore */ } };
   const startDrag = (e: React.PointerEvent) => {
     e.preventDefault(); const el = boardRef.current; if (!el) return; const box = el.getBoundingClientRect(); let last = split;
     const move = (ev: PointerEvent) => { last = Math.round(Math.min(70, Math.max(22, ((ev.clientX - box.left) / box.width) * 100)) * 10) / 10; setSplit(last); };
@@ -107,6 +126,8 @@ export default function Pairing() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pairs, kbs.length]);
   const hasAnswer = (x: Pair) => !!x.answer.trim();
+  const ready = !!d && d.keywords.length > 0 && tab !== 'conn';
+  useEffect(() => { if (!ready) return; let seen = '1'; try { seen = localStorage.getItem('tourPairSeen') ?? ''; } catch { /* ignore */ } if (!seen) { const id = setTimeout(() => setTour(true), 700); return () => clearTimeout(id); } }, [ready]);
   const row = d?.keywords.find((k) => k.keyword === sel);
   const terms = [sel, ...(row?.spellings ?? [])];
   const paired = new Set(pairs.flatMap((x) => x.sentences)); const free = sents.filter((x) => !paired.has(x.text));
@@ -191,7 +212,7 @@ export default function Pairing() {
     <div className="pairing">
       <div className="phead2">
         <div className="ptitle"><h1>{t('Keyword pairing')} · {p.M.name}</h1>
-          <div className="prow-h">{d.connection.configured ? <><span className="sub" title={t('The bot reads the keywords by itself every few minutes.')}>✓ {t('LiveChat keywords · {when}', { when: ago(d.syncedAt, t) })}</span><button className="btn sm" type="button" disabled={busy === 'sync'} onClick={sync}>{busy === 'sync' ? t('Getting…') : t('Sync now')}</button>{!showConn ? <button className="btn sm pri" type="button" disabled={!changed || !!busy} onClick={publish}>{busy === 'publish' ? t('Saving…') : changed ? t('Save') : t('Saved')}</button> : null}</> : null}</div></div>
+          <div className="prow-h">{d.connection.configured ? <><span className="sub" title={t('The bot reads the keywords by itself every few minutes.')}>✓ {t('LiveChat keywords · {when}', { when: ago(d.syncedAt, t) })}</span><button className="btn sm" type="button" disabled={busy === 'sync'} onClick={sync}>{busy === 'sync' ? t('Getting…') : t('Sync now')}</button>{!showConn ? <button className="btn sm pri" type="button" data-tour="save" disabled={!changed || !!busy} onClick={publish}>{busy === 'publish' ? t('Saving…') : changed ? t('Save') : t('Saved')}</button> : null}</> : null}{!showConn && d.keywords.length ? <button className="btn sm" type="button" onClick={() => setTour(true)}>? {t('Guided tour')}</button> : null}</div></div>
         <div className="sub">{t('Drag customer sentences into a pair. Add sub keywords to each pair and write the answer.')}</div>
         <div className="ptabs" role="tablist">
           <button type="button" role="tab" aria-selected={!showConn} onClick={() => setTab('pairs')}>{t('Pairs')}</button>
@@ -231,11 +252,11 @@ export default function Pairing() {
         <>
           <div className="pboard" ref={boardRef} style={{ gridTemplateColumns: `minmax(0,${split}fr) 10px minmax(0,${100 - split}fr)` }}>
             <div className="pside">
-              <div className="pcard"><label className="elabel" htmlFor="kwsel">{t('Main keyword')}</label>
+              <div className="pcard" data-tour="keyword"><label className="elabel" htmlFor="kwsel">{t('Main keyword')}</label>
                 <Select id="kwsel" className="kwsel" aria-label={t('Main keyword')} value={sel} onChange={(e) => setSel(e.target.value)}>
                   {d.keywords.map((k) => <option key={k.keyword} value={k.keyword}>{k.keyword} · {k.sentences}{pairs.some((x) => x.keyword === k.keyword) ? ' ✓' : ''}</option>)}</Select>
               </div>
-              <div className="pcard"><h3>{t('Customer sentences')}</h3>
+              <div className="pcard" data-tour="sentences"><h3>{t('Customer sentences')}</h3>
                 <input className="ssearch" aria-label={t('Search sentences')} placeholder={t('Search sentences…')} value={search} onChange={(e) => setSearch(e.target.value)} />
                 <div className="slist">{free.length ? free.map((x, i) => (
                   <div key={x.id} className={'srow2' + (pickedNow.includes(x.text) ? ' picked' : '')} draggable role="button" tabIndex={0} data-testid="sentence" aria-label={x.text} aria-pressed={pickedNow.includes(x.text)}
@@ -315,6 +336,7 @@ export default function Pairing() {
           </div>
         </>
       )}
+      {tour ? <Tour steps={TOUR} onClose={closeTour} /> : null}
     </div>
   );
 }
