@@ -27,7 +27,7 @@ const TOUR: TourStep[] = [
   { title: '6 · Write The Bot Answer', text: 'Type what the bot should say. Press “+ Add Row” to add more lines. The bot sends all rows together.', target: ['.pairing .pc .entstack'] },
   { title: '7 · Start A New Pair', text: 'Drop a sentence here and a new pair is made for you, with the main keyword already inside.', target: ['.pairing .newp'] },
   { title: '8 · Test Before You Save', text: 'Type a customer sentence and press Check. You will see which pair fits and what the bot would answer.', target: ['.pairing .ptry'] },
-  { title: '9 · Save', text: 'Press Save to make the pairs live. The bot uses them straight away. You can open this tour again any time with “? Guided Tour”.', target: ['[data-tour="save"]'] },
+  { title: '9 · Save', text: 'Press Save to make the pairs live. The bot uses them straight away. You can open this tour again any time with “Help?”.', target: ['[data-tour="save"]'] },
 ];
 
 let seq = 0;
@@ -212,7 +212,7 @@ export default function Pairing() {
     <div className="pairing">
       <div className="phead2">
         <div className="ptitle"><h1>{t('Keyword pairing')} · {p.M.name}</h1>
-          <div className="prow-h">{d.connection.configured ? <><button className="btn sm" type="button" disabled={busy === 'sync'} onClick={sync}>{busy === 'sync' ? t('Getting…') : t('Sync now')}</button>{!showConn ? <button className="btn sm pri" type="button" data-tour="save" disabled={!changed || !!busy} onClick={publish}>{busy === 'publish' ? t('Saving…') : changed ? t('Save') : t('Saved')}</button> : null}</> : null}{!showConn && d.keywords.length ? <button className="btn sm" type="button" onClick={() => setTour(true)}>? {t('Guided tour')}</button> : null}</div></div>
+          <div className="prow-h">{d.connection.configured ? <><button className="btn sm" type="button" disabled={busy === 'sync'} onClick={sync}>{busy === 'sync' ? t('Getting…') : t('Sync now')}</button>{!showConn ? <button className="btn sm pri" type="button" data-tour="save" disabled={!changed || !!busy} onClick={publish}>{busy === 'publish' ? t('Saving…') : changed ? t('Save') : t('Saved')}</button> : null}</> : null}{!showConn && d.keywords.length ? <button className="btn sm" type="button" onClick={() => setTour(true)}>{t('Help?')}</button> : null}</div></div>
         <div className="sub">{t('Drag customer sentences into a pair. Add sub keywords to each pair and write the answer.')}</div>
         <div className="ptabs" role="tablist">
           <button type="button" role="tab" aria-selected={!showConn} onClick={() => setTab('pairs')}>{t('Pairs')}</button>

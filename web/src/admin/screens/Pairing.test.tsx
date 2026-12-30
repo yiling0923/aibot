@@ -135,7 +135,7 @@ describe('Keyword pairing page', () => {
   it('the guided tour opens from its button, Next and Back move between steps, Skip closes it, and the first visit opens it by itself once', async () => {
     page = PAGE({ pairs: [{ id: 5, keyword: 'deposit', name: 'Deposit how', words: ['how'], answer: 'First line.', sentences: ['how to deposit'], entry: null }] });
     view();
-    fireEvent.click(await screen.findByRole('button', { name: /Guided tour/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Help\?/ }));
     const dlg = await screen.findByRole('dialog', { name: 'Guided tour' });
     expect(dlg.textContent).toContain('Step 1 of 10'); expect(dlg.textContent).toContain('Welcome To Keyword Pairing');
     fireEvent.click(screen.getByRole('button', { name: 'Next' })); expect(dlg.textContent).toContain('1 · Choose A Main Keyword');

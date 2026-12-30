@@ -1436,5 +1436,6 @@ export const ZH: Record<string, string> = {
   '8 · Test Before You Save': '8 · 保存前先测试',
   'Type a customer sentence and press Check. You will see which pair fits and what the bot would answer.': '输入一句客户的话并按“检查”，就能看到哪个配对匹配，以及机器人会怎么回答。',
   '9 · Save': '9 · 保存',
-  'Press Save to make the pairs live. The bot uses them straight away. You can open this tour again any time with “? Guided Tour”.': '按“保存”让配对生效，机器人会立即使用。你可以随时用“? 操作指引”再次打开这个指引。',
+  'Press Save to make the pairs live. The bot uses them straight away. You can open this tour again any time with “Help?”.': '按“保存”让配对生效，机器人会立即使用。你可以随时用“帮助？”再次打开这个指引。',
+  'Help?': '帮助？',
 };
