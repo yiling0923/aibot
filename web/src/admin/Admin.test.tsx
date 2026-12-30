@@ -923,7 +923,7 @@ describe('Control panel', () => {
     expect(await screen.findByText(/主题 · LuckyPay/)).toBeTruthy();
     expect(screen.getByRole('button', { name: /添加主题或关键词/ })).toBeTruthy(); expect(screen.getByRole('tab', { name: /疑问词|问候语/ })).toBeTruthy();
     unmount(); const k = open('admin', '/admin/store');
-    expect(await screen.findByText(/关键词 · LuckyPay/)).toBeTruthy(); expect(screen.getByText('听到的词')).toBeTruthy(); expect(screen.getByPlaceholderText('搜索词')).toBeTruthy();
+    expect(await screen.findByText(/关键词 · LuckyPay/)).toBeTruthy(); expect(screen.getAllByText('等待关键词', { exact: false }).length).toBeGreaterThan(0); expect(screen.getByPlaceholderText('搜索词')).toBeTruthy();
     k.unmount(); open('admin', '/admin/rank');
     expect(await screen.findByText(/关键词排行 · LuckyPay/)).toBeTruthy(); expect(screen.getByText('本周')).toBeTruthy();
     localStorage.removeItem('panelLang');
@@ -1391,8 +1391,8 @@ describe('Control panel', () => {
     expect(screen.queryByText('By main keyword')).toBeNull();                                    // there is only one view now: no switch
     expect(screen.queryByRole('button', { name: 'List' })).toBeNull();
     expect(await screen.findByText('◆ deposit')).toBeTruthy();                                   // the main keywords show at once
-    expect(screen.getAllByText(/^short forms$/i).length).toBeGreaterThan(1);                        // the legend and the column: dep is a short form of deposit
-    expect(screen.getAllByText(/^other languages$/i).length).toBeGreaterThan(1);                    // 充值 is Chinese
+    expect(screen.getAllByText(/^short forms$/i).length).toBeGreaterThan(0);                        // the column: dep is a short form of deposit
+    expect(screen.getAllByText(/^other languages$/i).length).toBeGreaterThan(0);                    // 充值 is Chinese
     expect(screen.getAllByText(/Waiting for a keyword/).length).toBeGreaterThan(0);                  // xyzzy has no topic yet
     expect(screen.getByText('xyzzy')).toBeTruthy();
   });

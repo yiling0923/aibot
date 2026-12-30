@@ -71,7 +71,7 @@ export default function Keywords() {
   return (
     <div className="kwpage">
       <div><h2 style={{ margin: 0 }}>{T('Keywords')} · {p.M.name}</h2><div className="sub">{T('Every word customers type is saved here automatically. This page only shows them.')}</div>
-        <div className="sub kwsum"><span>{T('Words heard')}</span> <b>{stat.heard}</b> · <span>{T('Under a topic')}</span> <b>{stat.under}</b> · <span>{T('Not under a topic')}</span> <b>{stat.notUnder}</b> · <span>{T('Ignored')}</span> <b>{stat.ignored}</b></div></div>
+        </div>
       <div className="card kwbar2">
         <div className="segs" role="group" aria-label="Show">{TABS.map(([k, l]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{T(l)} <span className="n">{counts[k]}</span></button>)}</div>
         <input type="search" placeholder={T('Search a word')} aria-label={T('Filter keywords')} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -101,7 +101,7 @@ export default function Keywords() {
                 return <div className="kwcol2" key={k}><div className="kwch"><span><i className={KSHADE[k]} />{T(KW_LABEL[k])}</span><em>{g?.items.length ?? 0}</em></div>
                   {g ? <div className="kwchips">{items.map((x) => chip(x.row, k === 'lang' ? (LN[x.row.lg] ?? x.row.lg) : undefined))}</div> : <div className="sub">{T('none heard')}</div>}
                   {g && g.items.length > FOLDK + 2 && <button type="button" className="btn sm ghost" onClick={() => setMore((o) => { const n = new Set(o); if (n.has(tp + k)) n.delete(tp + k); else n.add(tp + k); return n; })}>{more.has(tp + k) ? T('show fewer') : T('+{n} more', { n: g.items.length - FOLDK })}</button>}</div>; })}</div>
-              <div className="sub kwkey">{T('Bar shades:')} {KW_KINDS.map((k, i) => <span key={k}>{i ? <span aria-hidden="true"> · </span> : null}<b className="kwk">{T(KW_LABEL[k]).toLowerCase()}</b></span>)}</div></div>; })()}
+              </div>; })()}
           {(sel || cur === '__rest') && waiting(cur === '__rest')}
           {cur === '__other' && other.length > 0 && <div className="card kwother2"><h3>{T('Words with another job')} · {other.length}</h3><div className="sub">{T('Not topics, so they are listed here.')}</div>
             {OTHER_GROUPS.map((g) => { const ws = other.filter((r) => g.test(r.st.t)); return ws.length ? <div className="kwgrow2" key={g.label}><div className="kwglbl">{T(g.label)} · {ws.length}</div><div className="kwchips">{ws.map((r) => <span key={r.w} className="kwchip">{link(r.w)}<small>{r.n}</small></span>)}</div></div> : null; })}</div>}
